@@ -1,4 +1,3 @@
-
 # 🚀 Advanced Kanban Task Management Platform
 
 A professional-grade, high-performance Kanban task management system featuring smooth drag-and-drop interactions, advanced filtering, and real-time analytics.
@@ -18,19 +17,20 @@ A professional-grade, high-performance Kanban task management system featuring s
 
 ## 🛠️ Tech Stack
 
-| Technology | Version | Purpose |
-|-----------|-------|--------|
-| **React** | 18 | UI Framework |
-| **TypeScript**| 5 | Type Safety |
-| **Zustand** | 4 | State Management |
-| **@dnd-kit** | 6/8 | Drag & Drop Engine |
-| **Tailwind CSS**| 3 | Styling & Layout |
-| **Vite** | 5 | Build Tool |
-| **date-fns** | 3 | Date Manipulation |
+| Technology       | Version | Purpose            |
+| ---------------- | ------- | ------------------ |
+| **React**        | 18      | UI Framework       |
+| **TypeScript**   | 5       | Type Safety        |
+| **Zustand**      | 4       | State Management   |
+| **@dnd-kit**     | 6/8     | Drag & Drop Engine |
+| **Tailwind CSS** | 3       | Styling & Layout   |
+| **Vite**         | 5       | Build Tool         |
+| **date-fns**     | 3       | Date Manipulation  |
 
 ## 🚀 Getting Started
 
 ### Prerequisites
+
 Ensure you have [Node.js](https://nodejs.org/) installed.
 
 ### Installation & Development
