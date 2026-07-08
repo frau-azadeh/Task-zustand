@@ -25,6 +25,8 @@ export interface Task {
   createdAt: string;
   updatedAt: string;
   order: number;
+  projectLink?: string;
+  attachments?: { name: string; size: string; type: string; data: string }[];
 }
 
 export interface Column {
