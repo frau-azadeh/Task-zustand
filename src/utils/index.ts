@@ -3,7 +3,16 @@ import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
 
 /**
- * فرمت‌دهی تاریخ میلادی (ISO) به شمسی با تحلیل وضعیت سررسید
+ * تبدیل تمامی ارقام انگلیسی در یک رشته یا عدد به ارقام فارسی
+ */
+export function toPersianDigits(input: string | number | null | undefined): string {
+  if (input === null || input === undefined) return "";
+  return String(input).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
+}
+
+/**
+ * فرمت‌دهی تاریخ میلادی (ISO) به شمسی با تحلیل وضعیت سررسید و فارسی‌سازی اعداد
+ * اصلاح شده برای جلوگیری از جابجایی عدد و متن در حالت RTL
  */
 export function formatDueDate(iso: string | null): {
   label: string;
@@ -31,11 +40,14 @@ export function formatDueDate(iso: string | null): {
     locale: persian_fa,
   });
 
+  // استفاده از کاراکتر \u200f (RLM) برای اجبار مرورگر به رعایت ترتیب راست‌به‌چپ
+  const rlm = "\u200f";
+
   // ۱. تاریخ گذشته
   if (diffDays < 0) {
     const absDays = Math.abs(diffDays);
     return {
-      label: absDays === 1 ? "دیروز" : `${absDays} روز گذشته`,
+      label: absDays === 1 ? "دیروز" : `${rlm}${toPersianDigits(absDays)} روز گذشته`,
       color: "text-red-600 bg-red-50 border-red-200/60",
       icon: "⚠️",
     };
@@ -62,7 +74,7 @@ export function formatDueDate(iso: string | null): {
   // ۴. تا یک هفته آینده
   if (diffDays <= 7) {
     return {
-      label: `${diffDays} روز دیگر`,
+      label: `${rlm}${toPersianDigits(diffDays)} روز دیگر`,
       color: "text-blue-600 bg-blue-50 border-blue-200/60",
       icon: "📅",
     };
@@ -70,7 +82,7 @@ export function formatDueDate(iso: string | null): {
 
   // ۵. بیش از یک هفته (فرمت خروجی شمسی مانند: ۱۴۰۵/۰۴/۱۸)
   return {
-    label: jalaliDate.format("YYYY/MM/DD"),
+    label: toPersianDigits(jalaliDate.format("YYYY/MM/DD")),
     color: "text-slate-500 bg-slate-50 border-slate-200/60",
     icon: "📅",
   };

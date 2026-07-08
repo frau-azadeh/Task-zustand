@@ -1,4 +1,3 @@
-// src/components/Column/Column.tsx
 import React from "react";
 import { useDroppable } from "@dnd-kit/core";
 import {
@@ -8,6 +7,7 @@ import {
 import { ArrowDown, Plus } from "lucide-react";
 import { ColumnId, Task } from "../../types";
 import { TaskCard } from "../Card/TaskCard";
+import { toPersianDigits } from "../../utils"; // اضافه شدن تابع مبدل اعداد فارسی
 
 interface ColConfig {
   id: ColumnId;
@@ -21,7 +21,7 @@ interface Props {
   column: ColConfig;
   tasks: Task[];
   onEditTask: (task: Task) => void;
-  onAddTask: (columnId: ColumnId) => void; // پراپ جدید برای افزودن وظیفه
+  onAddTask: (columnId: ColumnId) => void;
 }
 
 export const Column: React.FC<Props> = ({
@@ -72,8 +72,9 @@ export const Column: React.FC<Props> = ({
               <h2 className="text-sm font-extrabold text-slate-800 tracking-tight">
                 {column.title}
               </h2>
+              {/* فارسی‌سازی تعداد وظایف در زیر عنوان ستون */}
               <span className="text-[11px] font-semibold text-slate-400 mt-0.5">
-                {tasks.length} وظیفه
+                {toPersianDigits(tasks.length)} وظیفه
               </span>
             </div>
           </div>
@@ -87,11 +88,12 @@ export const Column: React.FC<Props> = ({
             >
               <Plus size={16} />
             </button>
+            {/* فارسی‌سازی تعداد داخل دایره رنگی */}
             <span
               className="text-xs font-bold px-2.5 py-0.5 rounded-full text-white shadow-sm transition-all"
               style={{ backgroundColor: column.color }}
             >
-              {tasks.length}
+              {toPersianDigits(tasks.length)}
             </span>
           </div>
         </div>

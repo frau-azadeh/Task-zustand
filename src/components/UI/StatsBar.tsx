@@ -1,6 +1,7 @@
 import React from "react";
 import { CheckCircle2, Clock, AlertTriangle, TrendingUp } from "lucide-react";
 import { useStore } from "../../store";
+import { toPersianDigits } from "../../utils";
 
 export const StatsBar: React.FC = () => {
   const { tasks } = useStore();
@@ -77,27 +78,24 @@ export const StatsBar: React.FC = () => {
           `}
           style={{ animationDelay: `${i * 100}ms`, animationFillMode: "both" }}
         >
-          {/* آیکون با استایل مدرن */}
           <div
             className={`
-            flex-shrink-0 p-3 rounded-xl ${s.bg} ring-1 ${s.ring}
-            transition-transform duration-300 group-hover:scale-110
-          `}
+              flex-shrink-0 p-3 rounded-xl ${s.bg} ring-1 ${s.ring}
+              transition-transform duration-300 group-hover:scale-110
+            `}
           >
             <s.icon size={22} className={s.iconColor} />
           </div>
 
-          {/* متن و مقدار */}
           <div className="flex flex-col">
             <span className="text-xs font-medium text-slate-500 mb-0.5">
               {s.label}
             </span>
             <span className={`text-xl font-bold tracking-tight ${s.color}`}>
-              {s.value}
+              {toPersianDigits(s.value)}
             </span>
           </div>
 
-          {/* دکوراسیون پشت‌زمینه (اختیاری برای زیبایی بیشتر) */}
           <div
             className={`absolute -right-2 -bottom-2 opacity-5 transition-transform duration-500 group-hover:scale-150 ${s.color}`}
           >
