@@ -11,7 +11,7 @@ export const Header: React.FC<Props> = ({ onNewTask }) => {
       className="sticky top-0 z-40 w-full border-b border-zinc-200/70 bg-white/85 backdrop-blur-md transition-all duration-300"
       dir="rtl"
     >
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-8xl px-4 sm:px-6 lg:px-10">
         <div className="flex h-16 items-center justify-between gap-4">
           {/* Brand */}
           <div className="flex items-center gap-3">
