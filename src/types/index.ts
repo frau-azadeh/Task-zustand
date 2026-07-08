@@ -1,5 +1,5 @@
-export type Priority = 'low' | 'medium' | 'high' | 'urgent';
-export type ColumnId = 'todo' | 'in-progress' | 'done';
+export type Priority = "low" | "medium" | "high" | "urgent";
+export type ColumnId = "todo" | "in-progress" | "done";
 
 export interface Tag {
   id: string;
@@ -18,9 +18,9 @@ export interface Task {
   title: string;
   description: string;
   priority: Priority;
-  tags: string[];           // tag ids
+  tags: string[]; // tag ids
   columnId: ColumnId;
-  dueDate: string | null;   // ISO date string
+  dueDate: string | null; // ISO date string
   checklist: ChecklistItem[];
   createdAt: string;
   updatedAt: string;
@@ -38,7 +38,7 @@ export interface Column {
 export interface FilterState {
   priorities: Priority[];
   tags: string[];
-  dueDateRange: 'all' | 'today' | 'week' | 'overdue';
+  dueDateRange: "all" | "today" | "week" | "overdue";
   search: string;
 }
 
@@ -49,13 +49,15 @@ export interface AppState {
   activeTaskId: string | null;
 
   // Actions
-  addTask: (task: Omit<Task, 'id' | 'createdAt' | 'updatedAt' | 'order'>) => void;
+  addTask: (
+    task: Omit<Task, "id" | "createdAt" | "updatedAt" | "order">,
+  ) => void;
   updateTask: (id: string, updates: Partial<Task>) => void;
   deleteTask: (id: string) => void;
   moveTask: (taskId: string, toColumn: ColumnId, newOrder?: number) => void;
   reorderTasks: (columnId: ColumnId, activeId: string, overId: string) => void;
 
-  addTag: (tag: Omit<Tag, 'id'>) => void;
+  addTag: (tag: Omit<Tag, "id">) => void;
   deleteTag: (id: string) => void;
 
   setFilter: (filter: Partial<FilterState>) => void;

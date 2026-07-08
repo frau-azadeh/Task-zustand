@@ -1,7 +1,7 @@
-import { Header } from './components/UI/Header';
-import { Board } from './components/Board/Board';
-import { useState } from 'react';
-import { TaskModal } from './components/Modal/TaskModal';
+import { Header } from "./components/UI/Header";
+import { Board } from "./components/Board/Board";
+import { useState } from "react";
+import { TaskModal } from "./components/Modal/TaskModal";
 
 function App() {
   const [showNewTask, setShowNewTask] = useState(false);
@@ -22,9 +22,7 @@ function App() {
         </main>
       </div>
 
-      {showNewTask && (
-        <TaskModal onClose={() => setShowNewTask(false)} />
-      )}
+      {showNewTask && <TaskModal onClose={() => setShowNewTask(false)} />}
     </div>
   );
 }
