@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { useDroppable } from '@dnd-kit/core';
 import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { Plus } from 'lucide-react';
+import { Plus, ArrowDown } from 'lucide-react';
 import { ColumnId, Task } from '../../types';
 import { TaskCard } from '../Card/TaskCard';
 
@@ -26,84 +26,107 @@ export const Column: React.FC<Props> = ({ column, tasks, onAddTask, onEditTask }
 
   const taskIds = tasks.map(t => t.id);
 
+  // تبدیل رنگ هگزادسیمال ستون به نسخه آلفا (شفافیت بالا) برای استفاده در پس‌زمینه درپ زون
+  const bgOpacityColor = `${column.color}10`; // ~6% opacity
+  const borderOpacityColor = `${column.color}40`; // ~25% opacity
+
   return (
     <div
-      className="flex flex-col w-[30rem] flex-shrink-0 animate-fade-in"
-      style={{ animationDelay: column.id === 'todo' ? '0ms' : column.id === 'in-progress' ? '80ms' : '160ms' }}
+      className="flex flex-col w-full min-w-0 md:min-w-[320px] max-w-full animate-in fade-in slide-in-from-bottom-3 duration-300"
+      style={{
+        animationDelay:
+          column.id === 'todo' ? '0ms' : column.id === 'in-progress' ? '75ms' : '150ms',
+        animationFillMode: 'both',
+      }}
     >
-      {/* Column header */}
-      <div className="glass rounded-2xl border border-white/60 shadow-card mb-3 overflow-hidden">
-        {/* Color stripe */}
-        <div className="h-1" style={{ background: column.color }} />
+      {/* هدر ستون */}
+      <div className="bg-white/70 backdrop-blur-md rounded-2xl border border-slate-200/60 shadow-sm mb-3.5 overflow-hidden transition-all duration-300">
+        {/* نوار رنگی بالای کارت هدر با گرادینت */}
+        <div
+          className="h-1.5 w-full"
+          style={{
+            background: `linear-gradient(90deg, ${column.color}, ${column.accent || column.color})`,
+          }}
+        />
 
-        <div className="px-4 py-3 flex items-center justify-between" dir='rtl'>
-          <div className="flex items-center gap-2.5">
-            <span className="text-lg leading-none">{column.icon}</span>
-            <div>
-              <h2 className="text-sm font-bold text-slate-800">{column.title}</h2>
-              <p className="text-xs text-slate-400 mt-0.5">
-                {tasks.length} {tasks.length === 1 ? 'وظیفه' : 'وظیفه'}
-              </p>
+        <div className="px-4 py-3.5 flex items-center justify-between" dir="rtl">
+          <div className="flex items-center gap-3">
+            <span className="text-xl p-1.5 bg-slate-100 rounded-xl leading-none">
+              {column.icon}
+            </span>
+            <div className="flex flex-col">
+              <h2 className="text-sm font-extrabold text-slate-800 tracking-tight">
+                {column.title}
+              </h2>
+              <span className="text-[11px] font-semibold text-slate-400 mt-0.5">
+                {tasks.length} وظیفه
+              </span>
             </div>
           </div>
 
-          <div className="flex items-center gap-1">
-            {/* Task count badge */}
-            <span
-              className="text-xs font-bold px-2 py-0.5 rounded-full text-white"
-              style={{ background: column.color }}
-            >
-              {tasks.length}
-            </span>
-          </div>
+          {/* نشانگر تعداد با استایل متناسب */}
+          <span
+            className="text-xs font-bold px-2.5 py-0.5 rounded-full text-white shadow-sm transition-all"
+            style={{ backgroundColor: column.color }}
+          >
+            {tasks.length}
+          </span>
         </div>
       </div>
 
-      {/* Droppable area */}
+      {/* محل رها کردن کارت‌ها (Droppable area) */}
       <div
         ref={setNodeRef}
         onMouseEnter={() => setHovered(true)}
         onMouseLeave={() => setHovered(false)}
         className={`
-          flex-1 rounded-2xl p-2 min-h-[200px] transition-all duration-200
-          border-2 border-dashed
-          ${isOver
-            ? 'border-brand-400 bg-brand-50/40 shadow-glow'
-            : 'border-surface-200 bg-surface-50/60'}
+          flex-1 rounded-2xl p-2.5 min-h-[300px] transition-all duration-300
+          border-2 border-dashed flex flex-col gap-2.5
+          ${
+            isOver
+              ? 'border-indigo-400/80 bg-indigo-50/40 shadow-[0_8px_20px_rgba(99,102,241,0.06)]'
+              : 'border-slate-200 bg-slate-50/50'
+          }
         `}
+        style={{
+          borderColor: isOver ? column.color : undefined,
+          backgroundColor: isOver ? bgOpacityColor : undefined,
+        }}
       >
         <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
-          <div className="flex flex-col gap-2">
+          <div className="flex flex-col gap-3">
             {tasks.map(task => (
               <TaskCard key={task.id} task={task} onEdit={onEditTask} />
             ))}
           </div>
         </SortableContext>
 
-        {/* Empty state */}
+        {/* حالت ستون خالی */}
         {tasks.length === 0 && (
-          <div className="flex flex-col items-center justify-center py-10 text-slate-300">
-            <div className="text-4xl mb-2 opacity-40">{column.icon}</div>
-            <p className="text-xs font-medium">اینجا رها کنید</p>
+          <div className="flex-1 flex flex-col items-center justify-center py-12 text-slate-400/80 border border-slate-200/40 rounded-xl bg-white/40">
+            {isOver ? (
+              <div className="flex flex-col items-center animate-bounce">
+                <ArrowDown size={32} className="opacity-80 mb-2" style={{ color: column.color }} />
+                <p className="text-xs font-bold" style={{ color: column.color }}>
+                  کارت را رها کنید
+                </p>
+              </div>
+            ) : (
+              <div className="flex flex-col items-center transition-all duration-300">
+                <div className="text-3xl mb-3 opacity-30 select-none grayscale-[30%]">
+                  {column.icon}
+                </div>
+                <p className="text-xs font-semibold">تسکی در این ستون نیست</p>
+                <p className="text-[10px] text-slate-400 mt-1">
+                  می‌توانید وظیفه‌ای را به اینجا بکشید
+                </p>
+              </div>
+            )}
           </div>
         )}
       </div>
 
-      {/* Add task button */}
-      <button
-        onClick={() => onAddTask(column.id)}
-        className={`
-          mt-2 flex items-center justify-center gap-2 w-full py-2.5 px-4
-          rounded-xl border-2 border-dashed text-sm font-medium
-          transition-all duration-200 group
-          ${hovered || isOver
-            ? 'border-brand-300 text-brand-600 bg-brand-50'
-            : 'border-surface-200 text-slate-400 hover:border-brand-300 hover:text-brand-600 hover:bg-brand-50'}
-        `}
-      >
-        <Plus size={16} className="transition-transform group-hover:rotate-90 duration-200" />
-        افزودن وظیفه
-      </button>
+    
     </div>
   );
 };
