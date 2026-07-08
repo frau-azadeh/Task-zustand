@@ -73,3 +73,19 @@ src/
 3.  **Edit Tasks**: Click on a card or use the "Edit" icon to modify details, tags, or checklists.
 4.  **Filter Results**: Use the filter bar at the top to quickly narrow down tasks by priority, tags, or deadlines.
 5.  **Delete Task**: Click the trash icon to remove a task (includes a confirmation prompt).
+
+## 🔗 Live Demo
+
+👉 [Task Website on Vercel](https://task-zustand-lgtf.vercel.app/)
+
+## 🤝 Contributing
+
+Contributions are welcome! To contribute:
+
+Fork the repository.
+Create a new branch: git checkout -b feature/my-feature.
+Commit your changes: git commit -m "Add my feature".
+Push to the branch: git push origin feature/my-feature.
+Submit a pull request.
+
+Author : Azadeh Sharifi Soltani
