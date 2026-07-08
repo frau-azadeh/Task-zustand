@@ -1,7 +1,9 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { X, Plus, Check, Calendar, Tag, AlertCircle, Save } from 'lucide-react';
-import { Task, Priority, ColumnId, ChecklistItem,  } from '../../types';
-
+import { X, Plus, Check, Calendar, Tag, AlertCircle, Save, Layers, ListTodo } from 'lucide-react';
+import DatePicker from 'react-multi-date-picker';
+import persian from 'react-date-object/calendars/persian';
+import persian_fa from 'react-date-object/locales/persian_fa';
+import { Task, Priority, ColumnId, ChecklistItem } from '../../types';
 import { useStore, PRIORITY_CONFIG, COLUMNS } from '../../store';
 import { generateId, TAG_COLORS } from '../../utils';
 
@@ -13,15 +15,17 @@ interface Props {
 
 export const TaskModal: React.FC<Props> = ({ task, defaultColumn = 'todo', onClose }) => {
   const { tags: allTags, addTask, updateTask, addTag } = useStore();
+  
   const [form, setForm] = useState({
     title: task?.title ?? '',
     description: task?.description ?? '',
     priority: (task?.priority ?? 'medium') as Priority,
     columnId: (task?.columnId ?? defaultColumn) as ColumnId,
-    dueDate: task?.dueDate ? task.dueDate.slice(0, 10) : '',
+    dueDate: task?.dueDate ? new Date(task.dueDate) : null,
     tags: task?.tags ?? [] as string[],
     checklist: task?.checklist ?? [] as ChecklistItem[],
   });
+
   const [newCheckItem, setNewCheckItem] = useState('');
   const [newTagLabel, setNewTagLabel] = useState('');
   const [newTagColor, setNewTagColor] = useState(TAG_COLORS[0]);
@@ -38,7 +42,7 @@ export const TaskModal: React.FC<Props> = ({ task, defaultColumn = 'todo', onClo
 
   const validate = () => {
     const e: Record<string, string> = {};
-    if (!form.title.trim()) e.title = 'عنوان الزامی است';
+    if (!form.title.trim()) e.title = 'وارد کردن عنوان وظیفه الزامی است';
     setErrors(e);
     return Object.keys(e).length === 0;
   };
@@ -47,7 +51,7 @@ export const TaskModal: React.FC<Props> = ({ task, defaultColumn = 'todo', onClo
     if (!validate()) return;
     const payload = {
       ...form,
-      dueDate: form.dueDate ? new Date(form.dueDate).toISOString() : null,
+      dueDate: form.dueDate ? form.dueDate.toISOString() : null,
     };
     if (task) {
       updateTask(task.id, payload);
@@ -97,60 +101,72 @@ export const TaskModal: React.FC<Props> = ({ task, defaultColumn = 'todo', onClo
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[6px] animate-in fade-in duration-200"
       onClick={e => { if (e.target === e.currentTarget) onClose(); }}
-      style={{ background: 'rgba(15,23,42,0.5)', backdropFilter: 'blur(4px)' }}
     >
-      <div className="bg-white rounded-2xl shadow-card-lg w-full max-w-lg animate-scale-in overflow-hidden" dir='rtl'>
-        {/* Modal header */}
-        <div className="px-6 py-4 border-b border-surface-100 flex items-center justify-between">
-          <h2 className="text-base font-bold text-slate-800">
-            {task ? 'ویرایش وظیفه' : 'وظیفه جدید'}
-          </h2>
-          <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-slate-600 hover:bg-surface-100 rounded-lg transition-all">
+      <div 
+        className="bg-white/95 backdrop-blur-xl rounded-3xl border border-slate-200/50 shadow-2xl w-full max-w-lg overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]"
+        dir="rtl"
+      >
+        {/* هدر مودال */}
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse" />
+            <h2 className="text-sm font-extrabold text-slate-800">
+              {task ? 'ویرایش اطلاعات وظیفه' : 'تعریف وظیفه جدید'}
+            </h2>
+          </div>
+          <button 
+            onClick={onClose} 
+            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-all"
+          >
             <X size={18} />
           </button>
         </div>
 
-        {/* Scrollable body */}
-        <div className="px-6 py-4 space-y-4 max-h-[70vh] overflow-y-auto">
-
-          {/* Title */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-              عنوان <span className="text-red-500">*</span>
+        {/* بدنه اسکرول‌شونده */}
+        <div className="px-6 py-5 space-y-5 overflow-y-auto flex-1 custom-scrollbar">
+          
+          {/* عنوان */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-slate-500">
+              عنوان وظیفه <span className="text-rose-500">*</span>
             </label>
             <input
               ref={titleRef}
               type="text"
-              className={`input ${errors.title ? 'border-red-400 ring-1 ring-red-300' : ''}`}
-              placeholder="عنوان وظیفه را بنویسید..."
+              className={`w-full bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl px-4 h-11 text-sm font-medium transition-all ${
+                errors.title ? 'ring-2 ring-rose-500/20 bg-rose-50/20' : ''
+              }`}
+              placeholder="مثلاً: طراحی دکمه‌های کامپوننت هدر..."
               value={form.title}
               onChange={e => setForm(f => ({ ...f, title: e.target.value }))}
             />
             {errors.title && (
-              <p className="text-xs text-red-500 mt-1 flex items-center gap-1">
-                <AlertCircle size={11} /> {errors.title}
+              <p className="text-[11px] text-rose-500 mt-1 flex items-center gap-1.5">
+                <AlertCircle size={12} /> {errors.title}
               </p>
             )}
           </div>
 
-          {/* Description */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5">توضیحات</label>
+          {/* توضیحات */}
+          <div className="space-y-1.5">
+            <label className="block text-xs font-bold text-slate-500">توضیحات تکمیلی</label>
             <textarea
-              className="input resize-none"
+              className="w-full bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl p-3.5 text-sm font-medium transition-all resize-none"
               rows={3}
-              placeholder="توضیح بیشتر..."
+              placeholder="جزئیات این وظیفه را یادداشت کنید..."
               value={form.description}
               onChange={e => setForm(f => ({ ...f, description: e.target.value }))}
             />
           </div>
 
-          {/* Priority + Column */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">اولویت</label>
+          {/* اولویت و ستون */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-500 flex items-center gap-1.5">
+                <Layers size={13} className="text-slate-400" /> اولویت
+              </label>
               <div className="flex gap-1.5 flex-wrap">
                 {(['low', 'medium', 'high', 'urgent'] as Priority[]).map(p => {
                   const c = PRIORITY_CONFIG[p];
@@ -158,11 +174,17 @@ export const TaskModal: React.FC<Props> = ({ task, defaultColumn = 'todo', onClo
                   return (
                     <button
                       key={p}
+                      type="button"
                       onClick={() => setForm(f => ({ ...f, priority: p }))}
-                      className={`tag-chip border transition-all text-xs ${active ? `${c.bg} ${c.color} ${c.border} ring-1 ring-offset-1` : 'bg-white text-slate-500 border-surface-200'
-                        }`}
+                      className={`
+                        flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all
+                        ${active 
+                          ? `${c.bg} ${c.color} ${c.border} ring-2 ring-indigo-500/10` 
+                          : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
+                        }
+                      `}
                     >
-                      <span className={`priority-dot ${c.dot}`} />
+                      <span className={`w-1.5 h-1.5 rounded-full ${c.dot}`} />
                       {c.label}
                     </button>
                   );
@@ -170,138 +192,153 @@ export const TaskModal: React.FC<Props> = ({ task, defaultColumn = 'todo', onClo
               </div>
             </div>
 
-            <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1.5">ستون</label>
+            <div className="space-y-1.5">
+              <label className="block text-xs font-bold text-slate-500">انتقال به ستون</label>
               <select
-                className="input text-sm"
+                className="w-full bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl px-4 h-11 text-sm font-bold text-slate-700 transition-all"
                 value={form.columnId}
                 onChange={e => setForm(f => ({ ...f, columnId: e.target.value as ColumnId }))}
               >
                 {COLUMNS.map(col => (
-                  <option key={col.id} value={col.id}>{col.icon} {col.title}</option>
+                  <option key={col.id} value={col.id}>{col.icon} &nbsp; {col.title}</option>
                 ))}
               </select>
             </div>
           </div>
 
-          {/* Due date */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1">
-              <Calendar size={12} /> موعد تحویل
+          {/* موعد تحویل با تقویم فارسی */}
+          <div className="space-y-1.5 flex flex-col">
+            <label className="block text-xs font-bold text-slate-500 flex items-center gap-1.5">
+              <Calendar size={13} className="text-slate-400" /> موعد تحویل (شمسی)
             </label>
-            <input
-              type="date"
-              className="input"
+            <DatePicker
               value={form.dueDate}
-              onChange={e => setForm(f => ({ ...f, dueDate: e.target.value }))}
+              onChange={(date: any) => setForm(f => ({ ...f, dueDate: date ? date.toDate() : null }))}
+              calendar={persian}
+              locale={persian_fa}
+              calendarPosition="bottom-right"
+              inputClass="w-full bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl px-4 h-11 text-sm font-medium transition-all text-slate-700 cursor-pointer"
+              placeholder="انتخاب زمان موعد..."
+              containerClassName="w-full"
             />
           </div>
 
-          {/* Tags */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5 flex items-center gap-1">
-              <Tag size={12} /> تگ‌ها
+          {/* تگ‌ها */}
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-slate-500 flex items-center gap-1.5">
+              <Tag size={13} className="text-slate-400" /> برچسب‌ها
             </label>
-            <div className="flex flex-wrap gap-1.5 mb-2">
+            <div className="flex flex-wrap gap-1.5">
               {allTags.map(tag => {
                 const active = form.tags.includes(tag.id);
                 return (
                   <button
                     key={tag.id}
+                    type="button"
                     onClick={() => toggleTag(tag.id)}
-                    className="tag-chip border transition-all"
+                    className="flex items-center gap-1 px-3 py-1.5 rounded-lg border text-xs font-bold transition-all"
                     style={active ? {
-                      backgroundColor: tag.color + '20',
+                      backgroundColor: tag.color + '15',
                       color: tag.color,
-                      borderColor: tag.color + '60',
-                      boxShadow: `0 0 0 2px ${tag.color}30`,
-                    } : { background: 'white', color: '#94a3b8', borderColor: '#e2e8f0' }}
+                      borderColor: tag.color + '40',
+                      boxShadow: `0 0 0 2px ${tag.color}10`,
+                    } : { background: 'white', color: '#64748b', borderColor: '#e2e8f0' }}
                   >
-                    {active && <Check size={9} />}
+                    {active && <Check size={11} />}
                     {tag.label}
                   </button>
                 );
               })}
               <button
+                type="button"
                 onClick={() => setShowTagCreate(!showTagCreate)}
-                className="tag-chip border border-dashed border-brand-300 text-brand-500 hover:bg-brand-50 transition-all"
+                className="flex items-center gap-1 px-3 py-1.5 rounded-lg border border-dashed border-indigo-300 text-indigo-600 hover:bg-indigo-50/50 text-xs font-bold transition-all"
               >
-                <Plus size={10} /> تگ جدید
+                <Plus size={12} /> برچسب جدید
               </button>
             </div>
 
             {showTagCreate && (
-              <div className="flex items-center gap-2 bg-surface-50 rounded-lg p-2.5 animate-slide-in">
+              <div className="flex flex-col sm:flex-row items-center gap-2 bg-slate-50 rounded-2xl p-3 border border-slate-100 animate-in slide-in-from-top-2 duration-200">
                 <input
                   type="text"
-                  className="input flex-1 h-8 text-xs"
-                  placeholder="نام تگ..."
+                  className="w-full sm:flex-1 bg-white border border-slate-200 focus:ring-2 focus:ring-indigo-500/20 rounded-xl px-3 h-9 text-xs font-semibold"
+                  placeholder="نام تگ جدید..."
                   value={newTagLabel}
                   onChange={e => setNewTagLabel(e.target.value)}
                   onKeyDown={e => { if (e.key === 'Enter') handleCreateTag(); }}
                 />
-                <div className="flex gap-1">
+                <div className="flex gap-1.5 my-2 sm:my-0">
                   {TAG_COLORS.slice(0, 6).map(c => (
                     <button
                       key={c}
+                      type="button"
                       onClick={() => setNewTagColor(c)}
                       className="w-5 h-5 rounded-full transition-transform hover:scale-110 border-2"
                       style={{
                         background: c,
-                        borderColor: newTagColor === c ? '#334155' : 'transparent',
+                        borderColor: newTagColor === c ? '#4f46e5' : 'transparent',
                       }}
                     />
                   ))}
                 </div>
-                <button onClick={handleCreateTag} className="btn-primary text-xs px-3 py-1.5 h-8">
-                  افزودن
+                <button 
+                  type="button" 
+                  onClick={handleCreateTag} 
+                  className="w-full sm:w-auto bg-indigo-600 text-white hover:bg-indigo-700 text-xs font-bold px-4 h-9 rounded-xl transition-all"
+                >
+                  ثبت
                 </button>
               </div>
             )}
           </div>
 
-          {/* Checklist */}
-          <div>
-            <label className="block text-xs font-semibold text-slate-600 mb-1.5">
-              چک‌لیست
+          {/* چک‌لیست */}
+          <div className="space-y-2">
+            <label className="block text-xs font-bold text-slate-500 flex items-center gap-1.5">
+              <ListTodo size={13} className="text-slate-400" /> چک‌لیست وظایف کوچک
               {form.checklist.length > 0 && (
-                <span className="ml-2 text-slate-400 font-normal">
-                  {form.checklist.filter(c => c.done).length}/{form.checklist.length} انجام شده
+                <span className="text-[10px] text-slate-400 font-normal mr-auto">
+                  {form.checklist.filter(c => c.done).length} از {form.checklist.length} تکمیل شده
                 </span>
               )}
             </label>
 
             {form.checklist.length > 0 && (
-              <div className="mb-2">
-                <div className="h-1.5 bg-surface-200 rounded-full overflow-hidden mb-2">
-                  <div
-                    className="h-full rounded-full transition-all duration-500"
-                    style={{
-                      width: `${progress}%`,
-                      background: 'linear-gradient(90deg,#5b73f2,#8b5cf6)',
-                    }}
-                  />
+              <div className="bg-slate-50/50 border border-slate-100 rounded-2xl p-3.5 space-y-3">
+                {/* نوار پیشرفت (Progress Bar) */}
+                <div className="space-y-1">
+                  <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full bg-gradient-to-l from-indigo-500 to-violet-500 transition-all duration-500"
+                      style={{ width: `${progress}%` }}
+                    />
+                  </div>
                 </div>
-                <div className="space-y-1.5">
+                {/* لیست آیتم‌ها */}
+                <div className="space-y-2">
                   {form.checklist.map(item => (
-                    <div key={item.id} className="flex items-center gap-2 group">
+                    <div key={item.id} className="flex items-center gap-2.5 group">
                       <button
+                        type="button"
                         onClick={() => toggleCheck(item.id)}
-                        className={`w-4 h-4 rounded border-2 flex items-center justify-center flex-shrink-0 transition-all ${item.done
-                            ? 'bg-brand-600 border-brand-600'
-                            : 'border-slate-300 hover:border-brand-400'
-                          }`}
+                        className={`w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 transition-all ${
+                          item.done
+                            ? 'bg-indigo-600 border-indigo-600 text-white'
+                            : 'border-slate-300 bg-white hover:border-indigo-400'
+                        }`}
                       >
-                        {item.done && <Check size={10} className="text-white" />}
+                        {item.done && <Check size={12} strokeWidth={3} />}
                       </button>
-                      <span className={`text-sm flex-1 ${item.done ? 'line-through text-slate-400' : 'text-slate-700'}`}>
+                      <span className={`text-xs font-semibold flex-1 ${item.done ? 'line-through text-slate-400' : 'text-slate-700'}`}>
                         {item.text}
                       </span>
                       <button
+                        type="button"
                         onClick={() => removeCheck(item.id)}
-                        className="opacity-0 group-hover:opacity-100 text-slate-400 hover:text-red-500 transition-all"
+                        className="opacity-0 group-hover:opacity-100 p-1 text-slate-400 hover:text-rose-500 transition-all rounded-lg hover:bg-rose-50"
                       >
-                        <X size={13} />
+                        <X size={14} />
                       </button>
                     </div>
                   ))}
@@ -309,36 +346,44 @@ export const TaskModal: React.FC<Props> = ({ task, defaultColumn = 'todo', onClo
               </div>
             )}
 
+            {/* ورودی آیتم جدید */}
             <div className="flex gap-2">
               <input
                 type="text"
-                className="input flex-1 h-8 text-xs"
-                placeholder="آیتم جدید چک‌لیست..."
+                className="flex-1 bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-xl px-3.5 h-9 text-xs font-semibold"
+                placeholder="یک وظیفه کوچک به چک‌لیست اضافه کنید..."
                 value={newCheckItem}
                 onChange={e => setNewCheckItem(e.target.value)}
                 onKeyDown={e => { if (e.key === 'Enter') addCheckItem(); }}
               />
-              <button onClick={addCheckItem} className="btn-primary text-xs px-3 py-1 h-8">
-                <Plus size={13} />
+              <button 
+                type="button" 
+                onClick={addCheckItem} 
+                className="bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl px-3.5 h-9 flex items-center justify-center transition-all active:scale-95 shadow-sm shadow-indigo-100"
+              >
+                <Plus size={16} />
               </button>
             </div>
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="px-6 py-4 border-t border-surface-100 flex items-center justify-between" dir='ltr'>
-          <button onClick={onClose} className="btn-ghost text-sm">
+        {/* فوتر (دکمه‌ها کاملاً راست‌چین و منظم) */}
+        <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex flex-row items-center justify-end gap-2.5">
+          <button 
+            type="button"
+            onClick={onClose} 
+            className="px-4 h-10 rounded-xl text-xs font-bold text-slate-500 hover:text-slate-800 hover:bg-slate-200/50 transition-all"
+          >
             انصراف
           </button>
+          
           <button
+            type="button"
             onClick={handleSubmit}
-            className="flex items-center gap-2 text-sm text-white px-4 py-2 rounded-lg
-             bg-gradient-to-r from-brand-500 via-brand-600 to-brand-700
-             hover:from-brand-600 hover:via-brand-700 hover:to-brand-800
-             shadow-lg hover:shadow-xl transition-all duration-300 active:scale-95"
+            className="flex items-center gap-2 text-xs font-bold text-white px-5 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 shadow-md shadow-indigo-200 transition-all active:scale-95"
           >
-            <Save size={15} />
-            {task ? 'ذخیره تغییرات' : 'افزودن وظیفه'}
+            <Save size={14} />
+            {task ? 'ذخیره تغییرات' : 'ایجاد کار جدید'}
           </button>
         </div>
       </div>
