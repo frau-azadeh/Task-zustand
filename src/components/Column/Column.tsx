@@ -22,11 +22,7 @@ interface Props {
   onEditTask: (task: Task) => void;
 }
 
-export const Column: React.FC<Props> = ({
-  column,
-  tasks,
-  onEditTask,
-}) => {
+export const Column: React.FC<Props> = ({ column, tasks, onEditTask }) => {
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
 
   const taskIds = tasks.map((t) => t.id);
