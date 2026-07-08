@@ -1,6 +1,6 @@
-import React, { useEffect, useState } from 'react';
-import { useSortable } from '@dnd-kit/sortable';
-import { CSS } from '@dnd-kit/utilities';
+import React, { useEffect, useState } from "react";
+import { useSortable } from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
 import {
   Tag,
   CheckSquare,
@@ -8,10 +8,10 @@ import {
   Edit3,
   GripVertical,
   AlertCircle,
-} from 'lucide-react';
-import { Task } from '../../types';
-import { useStore, PRIORITY_CONFIG } from '../../store';
-import { formatDueDate } from '../../utils';
+} from "lucide-react";
+import { Task } from "../../types";
+import { useStore, PRIORITY_CONFIG } from "../../store";
+import { formatDueDate } from "../../utils";
 
 interface Props {
   task: Task;
@@ -51,13 +51,13 @@ export const TaskCard: React.FC<Props> = ({ task, onEdit }) => {
   const progress = totalCount > 0 ? (checkedCount / totalCount) * 100 : 0;
 
   const priorityStripe =
-    task.priority === 'urgent'
-      ? 'from-red-500 to-rose-500'
-      : task.priority === 'high'
-      ? 'from-orange-500 to-amber-500'
-      : task.priority === 'medium'
-      ? 'from-yellow-400 to-amber-400'
-      : 'from-slate-400 to-slate-300';
+    task.priority === "urgent"
+      ? "from-red-500 to-rose-500"
+      : task.priority === "high"
+        ? "from-orange-500 to-amber-500"
+        : task.priority === "medium"
+          ? "from-yellow-400 to-amber-400"
+          : "from-slate-400 to-slate-300";
 
   const handleDelete = (e: React.MouseEvent) => {
     e.stopPropagation();
@@ -87,7 +87,7 @@ export const TaskCard: React.FC<Props> = ({ task, onEdit }) => {
         select-none cursor-pointer group
         hover:-translate-y-0.5 hover:shadow-[0_12px_40px_rgba(15,23,42,0.10)]
         active:scale-[0.995]
-        ${isDragging ? 'z-50 rotate-1 scale-[1.02] ring-2 ring-indigo-300 shadow-2xl' : ''}
+        ${isDragging ? "z-50 rotate-1 scale-[1.02] ring-2 ring-indigo-300 shadow-2xl" : ""}
       `}
     >
       {/* Priority accent */}
@@ -105,7 +105,7 @@ export const TaskCard: React.FC<Props> = ({ task, onEdit }) => {
             <div className="flex items-start justify-between gap-2">
               <h3
                 className={`text-[14px] sm:text-[15px] font-semibold leading-6 text-slate-800 break-words pr-1 ${
-                  task.columnId === 'done' ? 'line-through text-slate-400' : ''
+                  task.columnId === "done" ? "line-through text-slate-400" : ""
                 }`}
               >
                 {task.title}
@@ -191,8 +191,8 @@ export const TaskCard: React.FC<Props> = ({ task, onEdit }) => {
                   width: `${progress}%`,
                   background:
                     progress === 100
-                      ? 'linear-gradient(90deg,#10b981,#34d399)'
-                      : 'linear-gradient(90deg,#6366f1,#8b5cf6)',
+                      ? "linear-gradient(90deg,#10b981,#34d399)"
+                      : "linear-gradient(90deg,#6366f1,#8b5cf6)",
                 }}
               />
             </div>
@@ -237,12 +237,12 @@ export const TaskCard: React.FC<Props> = ({ task, onEdit }) => {
                 rounded-xl p-2 transition-all active:scale-95
                 ${
                   showDeleteConfirm
-                    ? 'bg-red-100 text-red-600 ring-1 ring-red-200'
-                    : 'text-slate-500 hover:bg-red-50 hover:text-red-600'
+                    ? "bg-red-100 text-red-600 ring-1 ring-red-200"
+                    : "text-slate-500 hover:bg-red-50 hover:text-red-600"
                 }
               `}
-              title={showDeleteConfirm ? 'برای حذف دوباره بزنید' : 'حذف'}
-              aria-label={showDeleteConfirm ? 'تأیید حذف' : 'حذف'}
+              title={showDeleteConfirm ? "برای حذف دوباره بزنید" : "حذف"}
+              aria-label={showDeleteConfirm ? "تأیید حذف" : "حذف"}
             >
               {showDeleteConfirm ? (
                 <AlertCircle size={15} />
