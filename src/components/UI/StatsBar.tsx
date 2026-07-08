@@ -1,44 +1,64 @@
-import React from 'react';
-import { CheckCircle2, Clock, AlertTriangle, TrendingUp } from 'lucide-react';
-import { useStore } from '../../store';
+import React from "react";
+import { CheckCircle2, Clock, AlertTriangle, TrendingUp } from "lucide-react";
+import { useStore } from "../../store";
 
 export const StatsBar: React.FC = () => {
   const { tasks } = useStore();
-  const today = new Date(); 
+  const today = new Date();
   today.setHours(0, 0, 0, 0);
 
   const total = tasks.length;
-  const done = tasks.filter(t => t.columnId === 'done').length;
-  const inProg = tasks.filter(t => t.columnId === 'in-progress').length;
-  const overdue = tasks.filter(t => {
-    if (!t.dueDate || t.columnId === 'done') return false;
-    const d = new Date(t.dueDate); 
+  const done = tasks.filter((t) => t.columnId === "done").length;
+  const inProg = tasks.filter((t) => t.columnId === "in-progress").length;
+  const overdue = tasks.filter((t) => {
+    if (!t.dueDate || t.columnId === "done") return false;
+    const d = new Date(t.dueDate);
     d.setHours(0, 0, 0, 0);
     return d < today;
   }).length;
-  
+
   const pct = total > 0 ? Math.round((done / total) * 100) : 0;
 
   const stats = [
-    { 
-      icon: CheckCircle2, label: 'انجام شده', value: done, 
-      color: 'text-emerald-600', iconColor: 'text-emerald-500', 
-      bg: 'bg-emerald-50/50', ring: 'ring-emerald-100', shadow: 'shadow-emerald-500/5' 
+    {
+      icon: CheckCircle2,
+      label: "انجام شده",
+      value: done,
+      color: "text-emerald-600",
+      iconColor: "text-emerald-500",
+      bg: "bg-emerald-50/50",
+      ring: "ring-emerald-100",
+      shadow: "shadow-emerald-500/5",
     },
-    { 
-      icon: Clock, label: 'در حال انجام', value: inProg, 
-      color: 'text-amber-600', iconColor: 'text-amber-500', 
-      bg: 'bg-amber-50/50', ring: 'ring-amber-100', shadow: 'shadow-amber-500/5' 
+    {
+      icon: Clock,
+      label: "در حال انجام",
+      value: inProg,
+      color: "text-amber-600",
+      iconColor: "text-amber-500",
+      bg: "bg-amber-50/50",
+      ring: "ring-amber-100",
+      shadow: "shadow-amber-500/5",
     },
-    { 
-      icon: AlertTriangle, label: 'تأخیر', value: overdue, 
-      color: 'text-rose-600', iconColor: 'text-rose-500', 
-      bg: 'bg-rose-50/50', ring: 'ring-rose-100', shadow: 'shadow-rose-500/5' 
+    {
+      icon: AlertTriangle,
+      label: "تأخیر",
+      value: overdue,
+      color: "text-rose-600",
+      iconColor: "text-rose-500",
+      bg: "bg-rose-50/50",
+      ring: "ring-rose-100",
+      shadow: "shadow-rose-500/5",
     },
-    { 
-      icon: TrendingUp, label: 'پیشرفت کلی', value: `${pct}%`, 
-      color: 'text-indigo-600', iconColor: 'text-indigo-500', 
-      bg: 'bg-indigo-50/50', ring: 'ring-indigo-100', shadow: 'shadow-indigo-500/5' 
+    {
+      icon: TrendingUp,
+      label: "پیشرفت کلی",
+      value: `${pct}%`,
+      color: "text-indigo-600",
+      iconColor: "text-indigo-500",
+      bg: "bg-indigo-50/50",
+      ring: "ring-indigo-100",
+      shadow: "shadow-indigo-500/5",
     },
   ];
 
@@ -55,13 +75,15 @@ export const StatsBar: React.FC = () => {
             transition-all duration-300 hover:shadow-md hover:-translate-y-1 hover:bg-white/80
             animate-in fade-in slide-in-from-bottom-2
           `}
-          style={{ animationDelay: `${i * 100}ms`, animationFillMode: 'both' }}
+          style={{ animationDelay: `${i * 100}ms`, animationFillMode: "both" }}
         >
           {/* آیکون با استایل مدرن */}
-          <div className={`
+          <div
+            className={`
             flex-shrink-0 p-3 rounded-xl ${s.bg} ring-1 ${s.ring}
             transition-transform duration-300 group-hover:scale-110
-          `}>
+          `}
+          >
             <s.icon size={22} className={s.iconColor} />
           </div>
 
@@ -76,7 +98,9 @@ export const StatsBar: React.FC = () => {
           </div>
 
           {/* دکوراسیون پشت‌زمینه (اختیاری برای زیبایی بیشتر) */}
-          <div className={`absolute -right-2 -bottom-2 opacity-5 transition-transform duration-500 group-hover:scale-150 ${s.color}`}>
+          <div
+            className={`absolute -right-2 -bottom-2 opacity-5 transition-transform duration-500 group-hover:scale-150 ${s.color}`}
+          >
             <s.icon size={64} />
           </div>
         </div>
