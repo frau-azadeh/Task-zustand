@@ -40,7 +40,7 @@ export const Board: React.FC = () => {
     }),
   );
 
-  // Drag Handlers (بدون تغییر در منطق اصلی)
+  // Drag Handlers
   const handleDragStart = (event: DragStartEvent) => {
     const task = store.tasks.find((t) => t.id === event.active.id);
     if (task) setActiveTask(task);
@@ -97,7 +97,7 @@ export const Board: React.FC = () => {
           <FilterBar />
         </div>
 
-        {/* نوار تب مخصوص موبایل (فقط در موبایل نمایش داده می‌شود) */}
+        {/* نوار تب مخصوص موبایل */}
         <div className="flex md:hidden items-center p-1 bg-slate-200/50 backdrop-blur-sm rounded-xl border border-slate-200">
           {COLUMNS.map((col) => (
             <button
@@ -142,24 +142,28 @@ export const Board: React.FC = () => {
                     column={col}
                     tasks={filteredTasks}
                     onEditTask={openEditTask}
-                    onAddTask={openNewTask} // اضافه کردن دکمه افزودن وظیفه و حل ارور تایپ‌اسکریپت
+                    onAddTask={openNewTask}
                   />
                 </div>
               );
             })}
           </div>
 
+          {/* این بخش DragOverlay مهم‌ترین قسمت برای جلوگیری از به‌هم‌ریختگی در حالت کشیدن است */}
           <DragOverlay
             dropAnimation={{
               duration: 250,
               easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)",
             }}
           >
-            {activeTask && (
-              <div className="opacity-90 rotate-3 scale-105 shadow-2xl cursor-grabbing">
+            {activeTask ? (
+              <div
+                className="opacity-90 rotate-3 scale-105 shadow-2xl cursor-grabbing"
+                dir="rtl"
+              >
                 <TaskCard task={activeTask} onEdit={() => {}} />
               </div>
-            )}
+            ) : null}
           </DragOverlay>
         </DndContext>
       </div>

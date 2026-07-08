@@ -11,7 +11,7 @@ import {
 } from "lucide-react";
 import { Task } from "../../types";
 import { useStore, PRIORITY_CONFIG } from "../../store";
-import { formatDueDate } from "../../utils";
+import { formatDueDate, toPersianDigits } from "../../utils";
 
 interface Props {
   task: Task;
@@ -171,10 +171,11 @@ export const TaskCard: React.FC<Props> = ({ task, onEdit }) => {
             <div className="mb-2 flex items-center justify-between text-xs">
               <span className="flex items-center gap-1 text-slate-500">
                 <CheckSquare size={12} />
-                {checkedCount} از {totalCount} انجام شده
+                {toPersianDigits(checkedCount)} از {toPersianDigits(totalCount)}{" "}
+                انجام شده
               </span>
               <span className="font-medium text-slate-600">
-                {Math.round(progress)}%
+                {toPersianDigits(Math.round(progress))}%
               </span>
             </div>
 
