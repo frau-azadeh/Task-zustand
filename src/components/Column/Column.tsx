@@ -1,9 +1,12 @@
-import React, { useState } from 'react';
-import { useDroppable } from '@dnd-kit/core';
-import { SortableContext, verticalListSortingStrategy } from '@dnd-kit/sortable';
-import { Plus, ArrowDown } from 'lucide-react';
-import { ColumnId, Task } from '../../types';
-import { TaskCard } from '../Card/TaskCard';
+import React, { useState } from "react";
+import { useDroppable } from "@dnd-kit/core";
+import {
+  SortableContext,
+  verticalListSortingStrategy,
+} from "@dnd-kit/sortable";
+import { Plus, ArrowDown } from "lucide-react";
+import { ColumnId, Task } from "../../types";
+import { TaskCard } from "../Card/TaskCard";
 
 interface ColConfig {
   id: ColumnId;
@@ -20,11 +23,16 @@ interface Props {
   onEditTask: (task: Task) => void;
 }
 
-export const Column: React.FC<Props> = ({ column, tasks, onAddTask, onEditTask }) => {
+export const Column: React.FC<Props> = ({
+  column,
+  tasks,
+  onAddTask,
+  onEditTask,
+}) => {
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
   const [hovered, setHovered] = useState(false);
 
-  const taskIds = tasks.map(t => t.id);
+  const taskIds = tasks.map((t) => t.id);
 
   // تبدیل رنگ هگزادسیمال ستون به نسخه آلفا (شفافیت بالا) برای استفاده در پس‌زمینه درپ زون
   const bgOpacityColor = `${column.color}10`; // ~6% opacity
@@ -35,8 +43,12 @@ export const Column: React.FC<Props> = ({ column, tasks, onAddTask, onEditTask }
       className="flex flex-col w-full min-w-0 md:min-w-[320px] max-w-full animate-in fade-in slide-in-from-bottom-3 duration-300"
       style={{
         animationDelay:
-          column.id === 'todo' ? '0ms' : column.id === 'in-progress' ? '75ms' : '150ms',
-        animationFillMode: 'both',
+          column.id === "todo"
+            ? "0ms"
+            : column.id === "in-progress"
+              ? "75ms"
+              : "150ms",
+        animationFillMode: "both",
       }}
     >
       {/* هدر ستون */}
@@ -49,7 +61,10 @@ export const Column: React.FC<Props> = ({ column, tasks, onAddTask, onEditTask }
           }}
         />
 
-        <div className="px-4 py-3.5 flex items-center justify-between" dir="rtl">
+        <div
+          className="px-4 py-3.5 flex items-center justify-between"
+          dir="rtl"
+        >
           <div className="flex items-center gap-3">
             <span className="text-xl p-1.5 bg-slate-100 rounded-xl leading-none">
               {column.icon}
@@ -84,8 +99,8 @@ export const Column: React.FC<Props> = ({ column, tasks, onAddTask, onEditTask }
           border-2 border-dashed flex flex-col gap-2.5
           ${
             isOver
-              ? 'border-indigo-400/80 bg-indigo-50/40 shadow-[0_8px_20px_rgba(99,102,241,0.06)]'
-              : 'border-slate-200 bg-slate-50/50'
+              ? "border-indigo-400/80 bg-indigo-50/40 shadow-[0_8px_20px_rgba(99,102,241,0.06)]"
+              : "border-slate-200 bg-slate-50/50"
           }
         `}
         style={{
@@ -95,7 +110,7 @@ export const Column: React.FC<Props> = ({ column, tasks, onAddTask, onEditTask }
       >
         <SortableContext items={taskIds} strategy={verticalListSortingStrategy}>
           <div className="flex flex-col gap-3">
-            {tasks.map(task => (
+            {tasks.map((task) => (
               <TaskCard key={task.id} task={task} onEdit={onEditTask} />
             ))}
           </div>
@@ -106,8 +121,15 @@ export const Column: React.FC<Props> = ({ column, tasks, onAddTask, onEditTask }
           <div className="flex-1 flex flex-col items-center justify-center py-12 text-slate-400/80 border border-slate-200/40 rounded-xl bg-white/40">
             {isOver ? (
               <div className="flex flex-col items-center animate-bounce">
-                <ArrowDown size={32} className="opacity-80 mb-2" style={{ color: column.color }} />
-                <p className="text-xs font-bold" style={{ color: column.color }}>
+                <ArrowDown
+                  size={32}
+                  className="opacity-80 mb-2"
+                  style={{ color: column.color }}
+                />
+                <p
+                  className="text-xs font-bold"
+                  style={{ color: column.color }}
+                >
                   کارت را رها کنید
                 </p>
               </div>
@@ -125,8 +147,6 @@ export const Column: React.FC<Props> = ({ column, tasks, onAddTask, onEditTask }
           </div>
         )}
       </div>
-
-    
     </div>
   );
 };
