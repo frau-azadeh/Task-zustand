@@ -1,5 +1,5 @@
-import React from 'react';
-import { Plus, Layers } from 'lucide-react';
+import React from "react";
+import { Plus, Layers } from "lucide-react";
 
 interface Props {
   onNewTask: () => void;
@@ -21,10 +21,7 @@ export const Header: React.FC<Props> = ({ onNewTask }) => {
             </div>
 
             <div className="flex flex-col leading-tight">
-              <div className="flex items-center gap-2">
-             
-              
-              </div>
+              <div className="flex items-center gap-2"></div>
               <span className="mt-0.5 text-[12px] font-medium text-zinc-500">
                 سامانه مدیریت هوشمند وظایف
               </span>
