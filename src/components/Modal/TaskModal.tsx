@@ -1,6 +1,19 @@
 import React, { useState, useEffect, useRef } from "react";
 import {
-  X, Plus, Check, Calendar, Tag, AlertCircle, Save, Layers, ListTodo, Link as LinkIcon, Paperclip, FileText, Download, Trash2
+  X,
+  Plus,
+  Check,
+  Calendar,
+  Tag,
+  AlertCircle,
+  Save,
+  Layers,
+  ListTodo,
+  Link as LinkIcon,
+  Paperclip,
+  FileText,
+  Download,
+  Trash2,
 } from "lucide-react";
 import DatePicker from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
@@ -31,7 +44,7 @@ export const TaskModal: React.FC<Props> = ({
     tags: task?.tags ?? ([] as string[]),
     checklist: task?.checklist ?? ([] as ChecklistItem[]),
     projectLink: task?.projectLink ?? "",
-    attachments: task?.attachments ?? [] as any[],
+    attachments: task?.attachments ?? ([] as any[]),
   });
 
   const [newCheckItem, setNewCheckItem] = useState("");
@@ -91,13 +104,16 @@ export const TaskModal: React.FC<Props> = ({
         type: file.type,
         data: reader.result as string,
       };
-      setForm(f => ({ ...f, attachments: [...f.attachments, newFile] }));
+      setForm((f) => ({ ...f, attachments: [...f.attachments, newFile] }));
     };
     reader.readAsDataURL(file);
   };
 
   const removeAttachment = (id: string) => {
-    setForm(f => ({ ...f, attachments: f.attachments.filter(a => a.id !== id) }));
+    setForm((f) => ({
+      ...f,
+      attachments: f.attachments.filter((a) => a.id !== id),
+    }));
   };
 
   const downloadFile = (file: any) => {
@@ -112,7 +128,10 @@ export const TaskModal: React.FC<Props> = ({
     if (!newCheckItem.trim()) return;
     setForm((f) => ({
       ...f,
-      checklist: [...f.checklist, { id: generateId(), text: newCheckItem.trim(), done: false }],
+      checklist: [
+        ...f.checklist,
+        { id: generateId(), text: newCheckItem.trim(), done: false },
+      ],
     }));
     setNewCheckItem("");
   };
@@ -120,54 +139,76 @@ export const TaskModal: React.FC<Props> = ({
   const toggleCheck = (id: string) => {
     setForm((f) => ({
       ...f,
-      checklist: f.checklist.map((c) => c.id === id ? { ...c, done: !c.done } : c),
+      checklist: f.checklist.map((c) =>
+        c.id === id ? { ...c, done: !c.done } : c,
+      ),
     }));
   };
 
   const toggleTag = (id: string) => {
     setForm((f) => ({
       ...f,
-      tags: f.tags.includes(id) ? f.tags.filter((t) => t !== id) : [...f.tags, id],
+      tags: f.tags.includes(id)
+        ? f.tags.filter((t) => t !== id)
+        : [...f.tags, id],
     }));
   };
 
-  const progress = form.checklist.length > 0
-    ? (form.checklist.filter((c) => c.done).length / form.checklist.length) * 100
-    : 0;
+  const progress =
+    form.checklist.length > 0
+      ? (form.checklist.filter((c) => c.done).length / form.checklist.length) *
+        100
+      : 0;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[6px] animate-in fade-in duration-200" onClick={(e) => e.target === e.currentTarget && onClose()}>
-      <div className="bg-white/95 backdrop-blur-xl rounded-3xl border border-slate-200/50 shadow-2xl w-full max-w-xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]" dir="rtl">
-        
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-[6px] animate-in fade-in duration-200"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div
+        className="bg-white/95 backdrop-blur-xl rounded-3xl border border-slate-200/50 shadow-2xl w-full max-w-xl overflow-hidden animate-in zoom-in-95 duration-200 flex flex-col max-h-[90vh]"
+        dir="rtl"
+      >
         {/* هدر */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
-            <h2 className="text-sm font-extrabold text-slate-800">{task ? "ویرایش وظیفه" : "وظیفه جدید"}</h2>
+            <h2 className="text-sm font-extrabold text-slate-800">
+              {task ? "ویرایش وظیفه" : "وظیفه جدید"}
+            </h2>
           </div>
-          <button onClick={onClose} className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl"><X size={18} /></button>
+          <button
+            onClick={onClose}
+            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl"
+          >
+            <X size={18} />
+          </button>
         </div>
 
         {/* بدنه */}
         <div className="px-6 py-5 space-y-6 overflow-y-auto flex-1 custom-scrollbar text-right">
-          
           {/* عنوان */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-slate-500">عنوان وظیفه</label>
+            <label className="block text-xs font-bold text-slate-500">
+              عنوان وظیفه
+            </label>
             <input
               ref={titleRef}
               type="text"
               className={`w-full bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl px-4 h-11 text-sm font-medium ${errors.title ? "ring-2 ring-rose-500/20 bg-rose-50/20" : ""}`}
               placeholder="مثلاً: تهیه پروپوزال فنی..."
               value={form.title}
-              onChange={(e) => setForm((f) => ({ ...f, title: e.target.value }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, title: e.target.value }))
+              }
             />
           </div>
 
           {/* لینک پروژه */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold text-slate-500 flex items-center gap-1.5">
-              <LinkIcon size={13} className="text-slate-400" /> لینک پروژه / مرجع
+              <LinkIcon size={13} className="text-slate-400" /> لینک پروژه /
+              مرجع
             </label>
             <input
               type="url"
@@ -175,7 +216,9 @@ export const TaskModal: React.FC<Props> = ({
               className="w-full bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl px-4 h-11 text-sm font-medium text-indigo-600 placeholder:text-right"
               placeholder="https://example.com"
               value={form.projectLink}
-              onChange={(e) => setForm((f) => ({ ...f, projectLink: e.target.value }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, projectLink: e.target.value }))
+              }
             />
           </div>
 
@@ -185,30 +228,54 @@ export const TaskModal: React.FC<Props> = ({
               <Paperclip size={13} className="text-slate-400" /> ضمیمه فایل
             </label>
             <div className="flex flex-col gap-2">
-              <input type="file" ref={fileInputRef} className="hidden" onChange={handleFileUpload} />
+              <input
+                type="file"
+                ref={fileInputRef}
+                className="hidden"
+                onChange={handleFileUpload}
+              />
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 className="flex items-center justify-center gap-2 border-2 border-dashed border-slate-200 rounded-2xl py-3 hover:bg-slate-50 hover:border-indigo-300 transition-all text-slate-500"
               >
                 <Plus size={16} />
-                <span className="text-xs font-bold">انتخاب فایل (PDF, Image, ...)</span>
+                <span className="text-xs font-bold">
+                  انتخاب فایل (PDF, Image, ...)
+                </span>
               </button>
 
               {/* لیست فایل‌های آپلود شده */}
               <div className="grid grid-cols-1 gap-2">
                 {form.attachments.map((file) => (
-                  <div key={file.id} className="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100 group">
-                    <div className="p-2 bg-white rounded-lg text-indigo-500 shadow-sm"><FileText size={18} /></div>
+                  <div
+                    key={file.id}
+                    className="flex items-center gap-3 bg-slate-50 p-3 rounded-xl border border-slate-100 group"
+                  >
+                    <div className="p-2 bg-white rounded-lg text-indigo-500 shadow-sm">
+                      <FileText size={18} />
+                    </div>
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-bold text-slate-700 truncate">{file.name}</p>
-                      <p className="text-[10px] text-slate-400 font-medium">{toPersianDigits(file.size)}</p>
+                      <p className="text-xs font-bold text-slate-700 truncate">
+                        {file.name}
+                      </p>
+                      <p className="text-[10px] text-slate-400 font-medium">
+                        {toPersianDigits(file.size)}
+                      </p>
                     </div>
                     <div className="flex items-center gap-1">
-                      <button onClick={() => downloadFile(file)} className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all" title="دانلود">
+                      <button
+                        onClick={() => downloadFile(file)}
+                        className="p-1.5 text-slate-400 hover:text-indigo-600 hover:bg-indigo-50 rounded-lg transition-all"
+                        title="دانلود"
+                      >
                         <Download size={16} />
                       </button>
-                      <button onClick={() => removeAttachment(file.id)} className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all" title="حذف">
+                      <button
+                        onClick={() => removeAttachment(file.id)}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-all"
+                        title="حذف"
+                      >
                         <Trash2 size={16} />
                       </button>
                     </div>
@@ -221,13 +288,17 @@ export const TaskModal: React.FC<Props> = ({
           {/* ... بقیه بخش‌ها (توضیحات، اولویت، تقویم و چک‌لیست که قبلاً داشتی) ... */}
           {/* توضیحات */}
           <div className="space-y-1.5">
-            <label className="block text-xs font-bold text-slate-500">توضیحات تکمیلی</label>
+            <label className="block text-xs font-bold text-slate-500">
+              توضیحات تکمیلی
+            </label>
             <textarea
               className="w-full bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl p-3.5 text-sm font-medium transition-all resize-none"
               rows={3}
               placeholder="جزئیات این وظیفه را یادداشت کنید..."
               value={form.description}
-              onChange={(e) => setForm((f) => ({ ...f, description: e.target.value }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, description: e.target.value }))
+              }
             />
           </div>
 
@@ -238,22 +309,42 @@ export const TaskModal: React.FC<Props> = ({
                 <Layers size={13} className="text-slate-400" /> اولویت
               </label>
               <div className="flex gap-1.5 flex-wrap">
-                {(["low", "medium", "high", "urgent"] as Priority[]).map((p) => {
-                  const c = PRIORITY_CONFIG[p];
-                  return (
-                    <button key={p} type="button" onClick={() => setForm((f) => ({ ...f, priority: p }))}
-                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all ${form.priority === p ? `${c.bg} ${c.color} ${c.border} ring-2 ring-indigo-500/10` : "bg-white text-slate-500 border-slate-200 hover:bg-slate-50"}`}>
-                      <span className={`w-1.5 h-1.5 rounded-full ${c.dot}`} />{c.label}
-                    </button>
-                  );
-                })}
+                {(["low", "medium", "high", "urgent"] as Priority[]).map(
+                  (p) => {
+                    const c = PRIORITY_CONFIG[p];
+                    return (
+                      <button
+                        key={p}
+                        type="button"
+                        onClick={() => setForm((f) => ({ ...f, priority: p }))}
+                        className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all ${form.priority === p ? `${c.bg} ${c.color} ${c.border} ring-2 ring-indigo-500/10` : "bg-white text-slate-500 border-slate-200 hover:bg-slate-50"}`}
+                      >
+                        <span className={`w-1.5 h-1.5 rounded-full ${c.dot}`} />
+                        {c.label}
+                      </button>
+                    );
+                  },
+                )}
               </div>
             </div>
             <div className="space-y-1.5 text-right">
-              <label className="block text-xs font-bold text-slate-500">انتقال به ستون</label>
-              <select className="w-full bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl px-4 h-11 text-sm font-bold text-slate-700 transition-all" value={form.columnId} onChange={(e) => setForm((f) => ({ ...f, columnId: e.target.value as ColumnId }))}>
+              <label className="block text-xs font-bold text-slate-500">
+                انتقال به ستون
+              </label>
+              <select
+                className="w-full bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl px-4 h-11 text-sm font-bold text-slate-700 transition-all"
+                value={form.columnId}
+                onChange={(e) =>
+                  setForm((f) => ({
+                    ...f,
+                    columnId: e.target.value as ColumnId,
+                  }))
+                }
+              >
                 {COLUMNS.map((col) => (
-                  <option key={col.id} value={col.id}>{col.icon} &nbsp; {col.title}</option>
+                  <option key={col.id} value={col.id}>
+                    {col.icon} &nbsp; {col.title}
+                  </option>
                 ))}
               </select>
             </div>
@@ -261,46 +352,95 @@ export const TaskModal: React.FC<Props> = ({
 
           {/* تقویم */}
           <div className="space-y-1.5 flex flex-col text-right">
-            <label className="block text-xs font-bold text-slate-500 flex items-center gap-1.5"><Calendar size={13} className="text-slate-400" /> موعد تحویل (شمسی)</label>
+            <label className="block text-xs font-bold text-slate-500 flex items-center gap-1.5">
+              <Calendar size={13} className="text-slate-400" /> موعد تحویل
+              (شمسی)
+            </label>
             <DatePicker
               value={form.dueDate}
-              onChange={(date: any) => setForm((f) => ({ ...f, dueDate: date ? date.toDate() : null }))}
-              calendar={persian} locale={persian_fa} calendarPosition="bottom-right"
+              onChange={(date: any) =>
+                setForm((f) => ({ ...f, dueDate: date ? date.toDate() : null }))
+              }
+              calendar={persian}
+              locale={persian_fa}
+              calendarPosition="bottom-right"
               inputClass="w-full bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl px-4 h-11 text-sm font-medium text-slate-700 cursor-pointer"
-              placeholder="انتخاب زمان موعد..." containerClassName="w-full"
+              placeholder="انتخاب زمان موعد..."
+              containerClassName="w-full"
             />
           </div>
 
           {/* چک‌لیست */}
           <div className="space-y-2">
-            <label className="block text-xs font-bold text-slate-500 flex items-center gap-1.5"><ListTodo size={13} className="text-slate-400" /> چک‌لیست وظایف کوچک</label>
+            <label className="block text-xs font-bold text-slate-500 flex items-center gap-1.5">
+              <ListTodo size={13} className="text-slate-400" /> چک‌لیست وظایف
+              کوچک
+            </label>
             {form.checklist.length > 0 && (
               <div className="bg-slate-50/50 border border-slate-100 rounded-2xl p-3.5 space-y-3">
                 <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
-                  <div className="h-full rounded-full bg-gradient-to-l from-indigo-500 to-violet-500 transition-all duration-500" style={{ width: `${progress}%` }} />
+                  <div
+                    className="h-full rounded-full bg-gradient-to-l from-indigo-500 to-violet-500 transition-all duration-500"
+                    style={{ width: `${progress}%` }}
+                  />
                 </div>
                 {form.checklist.map((item) => (
-                  <div key={item.id} className="flex items-center gap-2.5 group">
-                    <button type="button" onClick={() => toggleCheck(item.id)} className={`w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 ${item.done ? "bg-indigo-600 border-indigo-600 text-white" : "border-slate-300 bg-white"}`}>
+                  <div
+                    key={item.id}
+                    className="flex items-center gap-2.5 group"
+                  >
+                    <button
+                      type="button"
+                      onClick={() => toggleCheck(item.id)}
+                      className={`w-5 h-5 rounded-md border flex items-center justify-center flex-shrink-0 ${item.done ? "bg-indigo-600 border-indigo-600 text-white" : "border-slate-300 bg-white"}`}
+                    >
                       {item.done && <Check size={12} strokeWidth={3} />}
                     </button>
-                    <span className={`text-xs font-semibold flex-1 ${item.done ? "line-through text-slate-400" : "text-slate-700"}`}>{item.text}</span>
+                    <span
+                      className={`text-xs font-semibold flex-1 ${item.done ? "line-through text-slate-400" : "text-slate-700"}`}
+                    >
+                      {item.text}
+                    </span>
                   </div>
                 ))}
               </div>
             )}
             <div className="flex gap-2">
-              <input type="text" className="flex-1 bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-xl px-3.5 h-9 text-xs font-semibold" placeholder="آیتم جدید..." value={newCheckItem} onChange={(e) => setNewCheckItem(e.target.value)} onKeyDown={(e) => e.key === "Enter" && addCheckItem()} />
-              <button type="button" onClick={addCheckItem} className="bg-indigo-600 text-white rounded-xl px-3.5 h-9"><Plus size={16} /></button>
+              <input
+                type="text"
+                className="flex-1 bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-xl px-3.5 h-9 text-xs font-semibold"
+                placeholder="آیتم جدید..."
+                value={newCheckItem}
+                onChange={(e) => setNewCheckItem(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && addCheckItem()}
+              />
+              <button
+                type="button"
+                onClick={addCheckItem}
+                className="bg-indigo-600 text-white rounded-xl px-3.5 h-9"
+              >
+                <Plus size={16} />
+              </button>
             </div>
           </div>
         </div>
 
         {/* فوتر */}
         <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex flex-row items-center justify-end gap-2.5">
-          <button type="button" onClick={onClose} className="px-4 h-10 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-200/50 transition-all">انصراف</button>
-          <button type="button" onClick={handleSubmit} className="flex items-center gap-2 text-xs font-bold text-white px-5 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 shadow-md transition-all active:scale-95">
-            <Save size={14} />{task ? "ذخیره تغییرات" : "ایجاد کار جدید"}
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 h-10 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-200/50 transition-all"
+          >
+            انصراف
+          </button>
+          <button
+            type="button"
+            onClick={handleSubmit}
+            className="flex items-center gap-2 text-xs font-bold text-white px-5 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 shadow-md transition-all active:scale-95"
+          >
+            <Save size={14} />
+            {task ? "ذخیره تغییرات" : "ایجاد کار جدید"}
           </button>
         </div>
       </div>
