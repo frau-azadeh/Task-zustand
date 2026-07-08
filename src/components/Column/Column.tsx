@@ -1,10 +1,10 @@
-import React, { useState } from "react";
+import React from "react";
 import { useDroppable } from "@dnd-kit/core";
 import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Plus, ArrowDown } from "lucide-react";
+import { ArrowDown } from "lucide-react";
 import { ColumnId, Task } from "../../types";
 import { TaskCard } from "../Card/TaskCard";
 
@@ -19,24 +19,20 @@ interface ColConfig {
 interface Props {
   column: ColConfig;
   tasks: Task[];
-  onAddTask: (columnId: ColumnId) => void;
   onEditTask: (task: Task) => void;
 }
 
 export const Column: React.FC<Props> = ({
   column,
   tasks,
-  onAddTask,
   onEditTask,
 }) => {
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
-  const [hovered, setHovered] = useState(false);
 
   const taskIds = tasks.map((t) => t.id);
 
-  // تبدیل رنگ هگزادسیمال ستون به نسخه آلفا (شفافیت بالا) برای استفاده در پس‌زمینه درپ زون
+  // تبدیل رنگ هگزادسیمال ستون به نسخه آلفا (شفافیت بالا) برای پس‌زمینه دراپ زون
   const bgOpacityColor = `${column.color}10`; // ~6% opacity
-  const borderOpacityColor = `${column.color}40`; // ~25% opacity
 
   return (
     <div
@@ -92,8 +88,6 @@ export const Column: React.FC<Props> = ({
       {/* محل رها کردن کارت‌ها (Droppable area) */}
       <div
         ref={setNodeRef}
-        onMouseEnter={() => setHovered(true)}
-        onMouseLeave={() => setHovered(false)}
         className={`
           flex-1 rounded-2xl p-2.5 min-h-[300px] transition-all duration-300
           border-2 border-dashed flex flex-col gap-2.5
