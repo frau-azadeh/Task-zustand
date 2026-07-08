@@ -1,11 +1,10 @@
-import {
-  format,
-  isToday,
-  isTomorrow,
-  isPast,
-  differenceInDays,
-} from "date-fns";
+import { DateObject } from "react-multi-date-picker";
+import persian from "react-date-object/calendars/persian";
+import persian_fa from "react-date-object/locales/persian_fa";
 
+/**
+ * فرمت‌دهی تاریخ میلادی (ISO) به شمسی با تحلیل وضعیت سررسید
+ */
 export function formatDueDate(iso: string | null): {
   label: string;
   color: string;
@@ -13,60 +12,89 @@ export function formatDueDate(iso: string | null): {
 } {
   if (!iso) return { label: "", color: "", icon: "" };
 
-  const date = new Date(iso);
-  const now = new Date();
-  now.setHours(0, 0, 0, 0);
-  date.setHours(0, 0, 0, 0);
+  // ساخت آبجکت تاریخ بر اساس موقعیت زمانی کاربر
+  const targetDate = new Date(iso);
+  const nowDate = new Date();
 
-  if (isPast(date) && !isToday(date)) {
-    const days = Math.abs(differenceInDays(date, now));
+  // صفر کردن ساعت، دقیقه و ثانیه برای مقایسه دقیق روزها
+  targetDate.setHours(0, 0, 0, 0);
+  nowDate.setHours(0, 0, 0, 0);
+
+  // محاسبه اختلاف روزها
+  const diffTime = targetDate.getTime() - nowDate.getTime();
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+  // ساخت شیء DateObject شمسی برای فرمت‌دهی نهایی
+  const jalaliDate = new DateObject({
+    date: targetDate,
+    calendar: persian,
+    locale: persian_fa,
+  });
+
+  // ۱. تاریخ گذشته
+  if (diffDays < 0) {
+    const absDays = Math.abs(diffDays);
     return {
-      label: `${days} روز گذشته`,
-      color: "text-red-600 bg-red-50 border-red-200",
+      label: absDays === 1 ? "دیروز" : `${absDays} روز گذشته`,
+      color: "text-red-600 bg-red-50 border-red-200/60",
       icon: "⚠️",
     };
   }
-  if (isToday(date))
+
+  // ۲. امروز
+  if (diffDays === 0) {
     return {
       label: "امروز",
-      color: "text-amber-600 bg-amber-50 border-amber-200",
+      color: "text-amber-600 bg-amber-50 border-amber-200/60",
       icon: "🔔",
     };
-  if (isTomorrow(date))
+  }
+
+  // ۳. فردا
+  if (diffDays === 1) {
     return {
       label: "فردا",
-      color: "text-orange-600 bg-orange-50 border-orange-200",
+      color: "text-orange-600 bg-orange-50 border-orange-200/60",
       icon: "⏰",
     };
+  }
 
-  const days = differenceInDays(date, now);
-  if (days <= 7)
+  // ۴. تا یک هفته آینده
+  if (diffDays <= 7) {
     return {
-      label: `${days} روز دیگر`,
-      color: "text-blue-600 bg-blue-50 border-blue-200",
+      label: `${diffDays} روز دیگر`,
+      color: "text-blue-600 bg-blue-50 border-blue-200/60",
       icon: "📅",
     };
+  }
 
+  // ۵. بیش از یک هفته (فرمت خروجی شمسی مانند: ۱۴۰۵/۰۴/۱۸)
   return {
-    label: format(new Date(iso), "dd/MM/yyyy"),
-    color: "text-slate-500 bg-slate-50 border-slate-200",
+    label: jalaliDate.format("YYYY/MM/DD"),
+    color: "text-slate-500 bg-slate-50 border-slate-200/60",
     icon: "📅",
   };
 }
 
+/**
+ * تولید شناسه یکتای تصادفی برای وظایف و برچسب‌ها
+ */
 export function generateId(): string {
   return Math.random().toString(36).slice(2, 9);
 }
 
+/**
+ * پالت رنگی استاندارد و جذاب برای برچسب‌ها
+ */
 export const TAG_COLORS = [
-  "#6366f1",
-  "#8b5cf6",
-  "#ec4899",
-  "#f59e0b",
-  "#10b981",
-  "#ef4444",
-  "#3b82f6",
-  "#14b8a6",
-  "#f97316",
-  "#84cc16",
+  "#6366f1", // Indigo
+  "#8b5cf6", // Violet
+  "#ec4899", // Pink
+  "#f59e0b", // Amber
+  "#10b981", // Emerald
+  "#ef4444", // Red
+  "#3b82f6", // Blue
+  "#14b8a6", // Teal
+  "#f97316", // Orange
+  "#84cc16", // Lime
 ];
