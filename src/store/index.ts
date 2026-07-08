@@ -2,72 +2,6 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { AppState, Task, Tag, ColumnId, FilterState, Priority } from '../types';
 
-const DEFAULT_TAGS: Tag[] = [
-  { id: 'tag-1', label: 'Frontend',  color: '#6366f1' },
-  { id: 'tag-2', label: 'Backend',   color: '#8b5cf6' },
-  { id: 'tag-3', label: 'Design',    color: '#ec4899' },
-  { id: 'tag-4', label: 'Testing',   color: '#f59e0b' },
-  { id: 'tag-5', label: 'Docs',      color: '#10b981' },
-  { id: 'tag-6', label: 'Bug Fix',   color: '#ef4444' },
-];
-
-const today = new Date();
-const addDays = (d: Date, n: number) => {
-  const r = new Date(d); r.setDate(r.getDate() + n); return r.toISOString();
-};
-
-const DEFAULT_TASKS: Task[] = [
-  {
-    id: 't-1', title: 'طراحی رابط کاربری داشبورد', columnId: 'todo',
-    description: 'طراحی کامل wireframe و mockup صفحه اصلی داشبورد با Figma',
-    priority: 'high', tags: ['tag-1', 'tag-3'], dueDate: addDays(today, 3),
-    checklist: [
-      { id: 'c1', text: 'wireframe اولیه', done: true },
-      { id: 'c2', text: 'تایپوگرافی و رنگ‌بندی', done: false },
-      { id: 'c3', text: 'component library', done: false },
-    ],
-    createdAt: today.toISOString(), updatedAt: today.toISOString(), order: 0,
-  },
-  {
-    id: 't-2', title: 'پیاده‌سازی API احراز هویت', columnId: 'todo',
-    description: 'توسعه endpoint های login، register و refresh token با JWT',
-    priority: 'urgent', tags: ['tag-2', 'tag-6'], dueDate: addDays(today, -1),
-    checklist: [
-      { id: 'c4', text: 'endpoint login', done: false },
-      { id: 'c5', text: 'middleware احراز هویت', done: false },
-    ],
-    createdAt: today.toISOString(), updatedAt: today.toISOString(), order: 1,
-  },
-  {
-    id: 't-3', title: 'نوشتن تست‌های یونیت', columnId: 'in-progress',
-    description: 'پوشش ۸۰٪ کد با تست‌های Jest و React Testing Library',
-    priority: 'medium', tags: ['tag-4', 'tag-5'], dueDate: addDays(today, 5),
-    checklist: [
-      { id: 'c6', text: 'تست‌های store', done: true },
-      { id: 'c7', text: 'تست‌های component', done: false },
-      { id: 'c8', text: 'integration tests', done: false },
-    ],
-    createdAt: today.toISOString(), updatedAt: today.toISOString(), order: 0,
-  },
-  {
-    id: 't-4', title: 'بهینه‌سازی عملکرد', columnId: 'in-progress',
-    description: 'کاهش bundle size و بهبود Core Web Vitals',
-    priority: 'low', tags: ['tag-1'], dueDate: addDays(today, 10),
-    checklist: [],
-    createdAt: today.toISOString(), updatedAt: today.toISOString(), order: 1,
-  },
-  {
-    id: 't-5', title: 'راه‌اندازی CI/CD Pipeline', columnId: 'done',
-    description: 'پیکربندی GitHub Actions برای build، test و deploy خودکار',
-    priority: 'high', tags: ['tag-2', 'tag-5'], dueDate: addDays(today, -5),
-    checklist: [
-      { id: 'c9', text: 'workflow فایل‌ها', done: true },
-      { id: 'c10', text: 'secrets و env', done: true },
-    ],
-    createdAt: today.toISOString(), updatedAt: today.toISOString(), order: 0,
-  },
-];
-
 const DEFAULT_FILTER: FilterState = {
   priorities: [],
   tags: [],
@@ -78,8 +12,8 @@ const DEFAULT_FILTER: FilterState = {
 export const useStore = create<AppState>()(
   persist(
     (set, get) => ({
-      tasks: DEFAULT_TASKS,
-      tags: DEFAULT_TAGS,
+      tasks: [],
+      tags: [],
       filter: DEFAULT_FILTER,
       activeTaskId: null,
 
