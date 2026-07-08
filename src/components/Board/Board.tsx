@@ -140,7 +140,6 @@ export const Board: React.FC = () => {
                   <Column
                     column={col}
                     tasks={filteredTasks}
-                    onAddTask={openNewTask}
                     onEditTask={openEditTask}
                   />
                 </div>
