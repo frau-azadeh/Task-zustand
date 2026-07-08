@@ -1,3 +1,4 @@
+// src/components/Board/Board.tsx
 import React, { useState } from "react";
 import {
   DndContext,
@@ -141,6 +142,7 @@ export const Board: React.FC = () => {
                     column={col}
                     tasks={filteredTasks}
                     onEditTask={openEditTask}
+                    onAddTask={openNewTask} // اضافه کردن دکمه افزودن وظیفه و حل ارور تایپ‌اسکریپت
                   />
                 </div>
               );
