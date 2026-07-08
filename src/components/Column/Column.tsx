@@ -1,10 +1,11 @@
+// src/components/Column/Column.tsx
 import React from "react";
 import { useDroppable } from "@dnd-kit/core";
 import {
   SortableContext,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { ArrowDown } from "lucide-react";
+import { ArrowDown, Plus } from "lucide-react";
 import { ColumnId, Task } from "../../types";
 import { TaskCard } from "../Card/TaskCard";
 
@@ -20,9 +21,15 @@ interface Props {
   column: ColConfig;
   tasks: Task[];
   onEditTask: (task: Task) => void;
+  onAddTask: (columnId: ColumnId) => void; // پراپ جدید برای افزودن وظیفه
 }
 
-export const Column: React.FC<Props> = ({ column, tasks, onEditTask }) => {
+export const Column: React.FC<Props> = ({
+  column,
+  tasks,
+  onEditTask,
+  onAddTask,
+}) => {
   const { setNodeRef, isOver } = useDroppable({ id: column.id });
 
   const taskIds = tasks.map((t) => t.id);
@@ -71,13 +78,22 @@ export const Column: React.FC<Props> = ({ column, tasks, onEditTask }) => {
             </div>
           </div>
 
-          {/* نشانگر تعداد با استایل متناسب */}
-          <span
-            className="text-xs font-bold px-2.5 py-0.5 rounded-full text-white shadow-sm transition-all"
-            style={{ backgroundColor: column.color }}
-          >
-            {tasks.length}
-          </span>
+          {/* بخش دکمه پلاس و نشانگر تعداد */}
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => onAddTask(column.id)}
+              className="p-1.5 text-slate-500 hover:text-slate-800 hover:bg-slate-100 rounded-xl transition-all duration-200"
+              title="افزودن وظیفه جدید"
+            >
+              <Plus size={16} />
+            </button>
+            <span
+              className="text-xs font-bold px-2.5 py-0.5 rounded-full text-white shadow-sm transition-all"
+              style={{ backgroundColor: column.color }}
+            >
+              {tasks.length}
+            </span>
+          </div>
         </div>
       </div>
 
