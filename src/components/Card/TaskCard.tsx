@@ -90,16 +90,13 @@ export const TaskCard: React.FC<Props> = ({ task, onEdit }) => {
         ${isDragging ? "z-50 rotate-1 scale-[1.02] ring-2 ring-indigo-300 shadow-2xl" : ""}
       `}
     >
-      {/* Priority accent */}
       <div
         className={`absolute inset-y-0 right-0 w-1.5 bg-gradient-to-b ${priorityStripe}`}
       />
 
-      {/* subtle glow */}
       <div className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-white/60 to-transparent" />
 
       <div className="p-4 sm:p-4 pr-5">
-        {/* Header */}
         <div className="flex items-start gap-3">
           <div className="flex-1 min-w-0">
             <div className="flex items-start justify-between gap-2">
@@ -130,7 +127,6 @@ export const TaskCard: React.FC<Props> = ({ task, onEdit }) => {
             )}
           </div>
 
-          {/* Drag handle */}
           <button
             {...attributes}
             {...listeners}
@@ -149,7 +145,6 @@ export const TaskCard: React.FC<Props> = ({ task, onEdit }) => {
           </button>
         </div>
 
-        {/* Tags */}
         {taskTags.length > 0 && (
           <div className="mt-3 flex flex-wrap gap-1.5">
             {taskTags.map((tag) => (
@@ -171,7 +166,6 @@ export const TaskCard: React.FC<Props> = ({ task, onEdit }) => {
           </div>
         )}
 
-        {/* Checklist */}
         {totalCount > 0 && (
           <div className="mt-4 rounded-xl bg-slate-50/80 border border-slate-100 p-2.5">
             <div className="mb-2 flex items-center justify-between text-xs">
@@ -199,7 +193,6 @@ export const TaskCard: React.FC<Props> = ({ task, onEdit }) => {
           </div>
         )}
 
-        {/* Footer */}
         <div className="mt-4 flex items-center justify-between gap-2">
           <div className="min-w-0">
             {task.dueDate && due.label && (
@@ -211,12 +204,13 @@ export const TaskCard: React.FC<Props> = ({ task, onEdit }) => {
                 `}
               >
                 {due.icon}
-                <span className="truncate">{due.label}</span>
+                <span className="truncate" dir="ltr">
+                  {due.label}
+                </span>
               </span>
             )}
           </div>
 
-          {/* actions */}
           <div className="flex items-center gap-1 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
             <button
               onClick={handleEdit}
