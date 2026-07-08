@@ -25,7 +25,9 @@ export const Board: React.FC = () => {
   const { moveTask, reorderTasks } = store;
 
   const [activeTask, setActiveTask] = useState<Task | null>(null);
-  const [modalTask, setModalTask] = useState<Task | null | undefined>(undefined);
+  const [modalTask, setModalTask] = useState<Task | null | undefined>(
+    undefined,
+  );
   const [defaultCol, setDefaultCol] = useState<ColumnId>("todo");
 
   // برای مدیریت ستون فعال در موبایل

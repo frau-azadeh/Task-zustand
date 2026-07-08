@@ -5,7 +5,9 @@ import persian_fa from "react-date-object/locales/persian_fa";
 /**
  * تبدیل تمامی ارقام انگلیسی در یک رشته یا عدد به ارقام فارسی
  */
-export function toPersianDigits(input: string | number | null | undefined): string {
+export function toPersianDigits(
+  input: string | number | null | undefined,
+): string {
   if (input === null || input === undefined) return "";
   return String(input).replace(/\d/g, (digit) => "۰۱۲۳۴۵۶۷۸۹"[Number(digit)]);
 }
@@ -47,7 +49,8 @@ export function formatDueDate(iso: string | null): {
   if (diffDays < 0) {
     const absDays = Math.abs(diffDays);
     return {
-      label: absDays === 1 ? "دیروز" : `${rlm}${toPersianDigits(absDays)} روز گذشته`,
+      label:
+        absDays === 1 ? "دیروز" : `${rlm}${toPersianDigits(absDays)} روز گذشته`,
       color: "text-red-600 bg-red-50 border-red-200/60",
       icon: "⚠️",
     };

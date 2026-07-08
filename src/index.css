@@ -21,15 +21,14 @@
     box-sizing: border-box;
   }
 
-    html,
-   body,
-   button,
-   input,
-   textarea,
-   select {
-     font-family: "Mikhak", "Inter", system-ui, sans-serif;
-   }
-
+  html,
+  body,
+  button,
+  input,
+  textarea,
+  select {
+    font-family: "Mikhak", "Inter", system-ui, sans-serif;
+  }
 
   body {
     margin: 0;
