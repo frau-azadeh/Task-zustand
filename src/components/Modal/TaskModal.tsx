@@ -13,6 +13,7 @@ import {
   FileText,
   Download,
   Trash2,
+  AlertTriangle,
 } from "lucide-react";
 import DatePicker from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
@@ -32,7 +33,7 @@ export const TaskModal: React.FC<Props> = ({
   defaultColumn = "todo",
   onClose,
 }) => {
-  const { tags: allTags, addTask, updateTask, addTag } = useStore();
+  const { tags: allTags, addTask, updateTask, deleteTask, addTag } = useStore();
 
   const [form, setForm] = useState({
     title: task?.title ?? "",
@@ -50,6 +51,7 @@ export const TaskModal: React.FC<Props> = ({
   const [newTagLabel, setNewTagLabel] = useState("");
   const [newTagColor, setNewTagColor] = useState(TAG_COLORS[0]);
   const [showTagCreate, setShowTagCreate] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const titleRef = useRef<HTMLInputElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -82,6 +84,13 @@ export const TaskModal: React.FC<Props> = ({
       addTask(payload);
     }
     onClose();
+  };
+
+  const handleDeleteTask = () => {
+    if (task) {
+      deleteTask(task.id);
+      onClose();
+    }
   };
 
   // مدیریت فایل‌ها
@@ -159,11 +168,16 @@ export const TaskModal: React.FC<Props> = ({
     }));
   };
 
-  const progress =
-    form.checklist.length > 0
-      ? (form.checklist.filter((c) => c.done).length / form.checklist.length) *
-        100
-      : 0;
+  const removeCheckItem = (id: string) => {
+    setForm((f) => ({
+      ...f,
+      checklist: f.checklist.filter((c) => c.id !== id),
+    }));
+  };
+
+  const completedCount = form.checklist.filter((c) => c.done).length;
+  const totalCount = form.checklist.length;
+  const progress = totalCount > 0 ? (completedCount / totalCount) * 100 : 0;
 
   return (
     <div
@@ -177,14 +191,14 @@ export const TaskModal: React.FC<Props> = ({
         {/* هدر */}
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-indigo-500" />
+            <span className="w-2.5 h-2.5 rounded-full bg-indigo-500 animate-pulse" />
             <h2 className="text-sm font-extrabold text-slate-800">
               {task ? "ویرایش وظیفه" : "وظیفه جدید"}
             </h2>
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl"
+            className="p-1.5 text-slate-400 hover:text-slate-700 hover:bg-slate-100 rounded-xl transition-colors"
           >
             <X size={18} />
           </button>
@@ -192,6 +206,7 @@ export const TaskModal: React.FC<Props> = ({
 
         {/* بدنه */}
         <div className="px-6 py-5 space-y-6 overflow-y-auto flex-1 custom-scrollbar text-right">
+          {/* عنوان */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold text-slate-500">
               عنوان وظیفه
@@ -199,7 +214,7 @@ export const TaskModal: React.FC<Props> = ({
             <input
               ref={titleRef}
               type="text"
-              className={`w-full bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl px-4 h-11 text-sm font-medium ${errors.title ? "ring-2 ring-rose-500/20 bg-rose-50/20" : ""}`}
+              className={`w-full bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl px-4 h-11 text-sm font-medium transition-all ${errors.title ? "ring-2 ring-rose-500/20 bg-rose-50/20" : ""}`}
               placeholder="مثلاً: تهیه پروپوزال فنی..."
               value={form.title}
               onChange={(e) =>
@@ -208,6 +223,7 @@ export const TaskModal: React.FC<Props> = ({
             />
           </div>
 
+          {/* لینک پروژه */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold text-slate-500 flex items-center gap-1.5">
               <LinkIcon size={13} className="text-slate-400" /> لینک پروژه /
@@ -225,6 +241,7 @@ export const TaskModal: React.FC<Props> = ({
             />
           </div>
 
+          {/* فایل‌های ضمیمه */}
           <div className="space-y-2">
             <label className="block text-xs font-bold text-slate-500 flex items-center gap-1.5">
               <Paperclip size={13} className="text-slate-400" /> ضمیمه فایل
@@ -264,13 +281,13 @@ export const TaskModal: React.FC<Props> = ({
                   </div>
                   <button
                     onClick={() => downloadFile(file)}
-                    className="p-1.5 text-slate-400 hover:text-indigo-600"
+                    className="p-1.5 text-slate-400 hover:text-indigo-600 transition-colors"
                   >
                     <Download size={16} />
                   </button>
                   <button
                     onClick={() => removeAttachment(file.id)}
-                    className="p-1.5 text-slate-400 hover:text-rose-600"
+                    className="p-1.5 text-slate-400 hover:text-rose-600 transition-colors"
                   >
                     <Trash2 size={16} />
                   </button>
@@ -279,7 +296,7 @@ export const TaskModal: React.FC<Props> = ({
             </div>
           </div>
 
-          {/* بخش برچسب‌ها (بازگشت به کد برای رفع ارورها) */}
+          {/* برچسب‌ها */}
           <div className="space-y-2">
             <label className="block text-xs font-bold text-slate-500 flex items-center gap-1.5">
               <Tag size={13} className="text-slate-400" /> برچسب‌ها
@@ -312,7 +329,7 @@ export const TaskModal: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={() => setShowTagCreate(!showTagCreate)}
-                className="px-3 py-1.5 rounded-lg border border-dashed border-indigo-300 text-indigo-600 text-xs font-bold hover:bg-indigo-50"
+                className="px-3 py-1.5 rounded-lg border border-dashed border-indigo-300 text-indigo-600 text-xs font-bold hover:bg-indigo-50 transition-colors"
               >
                 <Plus size={12} /> جدید
               </button>
@@ -321,7 +338,7 @@ export const TaskModal: React.FC<Props> = ({
               <div className="flex gap-2 bg-slate-50 p-2 rounded-xl border animate-in slide-in-from-top-2">
                 <input
                   type="text"
-                  className="flex-1 bg-white border rounded-lg px-3 h-8 text-xs"
+                  className="flex-1 bg-white border rounded-lg px-3 h-8 text-xs font-medium"
                   placeholder="نام تگ..."
                   value={newTagLabel}
                   onChange={(e) => setNewTagLabel(e.target.value)}
@@ -331,14 +348,14 @@ export const TaskModal: React.FC<Props> = ({
                     <button
                       key={c}
                       onClick={() => setNewTagColor(c)}
-                      className={`w-4 h-4 rounded-full border ${newTagColor === c ? "ring-2 ring-indigo-500" : ""}`}
+                      className={`w-4 h-4 rounded-full border transition-all ${newTagColor === c ? "ring-2 ring-indigo-500 scale-110" : ""}`}
                       style={{ background: c }}
                     />
                   ))}
                 </div>
                 <button
                   onClick={handleCreateTag}
-                  className="bg-indigo-600 text-white px-3 h-8 rounded-lg text-xs"
+                  className="bg-indigo-600 text-white px-3 h-8 rounded-lg text-xs font-bold hover:bg-indigo-700 transition-colors"
                 >
                   ثبت
                 </button>
@@ -346,6 +363,7 @@ export const TaskModal: React.FC<Props> = ({
             )}
           </div>
 
+          {/* توضیحات */}
           <div className="space-y-1.5">
             <label className="block text-xs font-bold text-slate-500">
               توضیحات تکمیلی
@@ -361,6 +379,7 @@ export const TaskModal: React.FC<Props> = ({
             />
           </div>
 
+          {/* اولویت و انتقال ستون */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="block text-xs font-bold text-slate-500 flex items-center gap-1.5">
@@ -407,6 +426,7 @@ export const TaskModal: React.FC<Props> = ({
             </div>
           </div>
 
+          {/* موعد تحویل */}
           <div className="space-y-1.5 flex flex-col">
             <label className="block text-xs font-bold text-slate-500 flex items-center gap-1.5">
               <Calendar size={13} className="text-slate-400" /> موعد تحویل
@@ -425,34 +445,54 @@ export const TaskModal: React.FC<Props> = ({
             />
           </div>
 
+          {/* چک‌لیست حرفه‌ای با قابلیت حذف آیتم */}
           <div className="space-y-2">
             <label className="block text-xs font-bold text-slate-500 flex items-center gap-1.5">
               <ListTodo size={13} className="text-slate-400" /> چک‌لیست
             </label>
             {form.checklist.length > 0 && (
               <div className="bg-slate-50/50 border border-slate-100 rounded-2xl p-3.5 space-y-3 text-right">
-                <div className="h-1.5 bg-slate-200 rounded-full overflow-hidden">
+                <div className="flex items-center justify-between">
+                  <span className="text-[10px] font-bold text-slate-400">
+                    میزان پیشرفت:
+                  </span>
+                  <span className="text-[10px] font-extrabold text-indigo-600">
+                    {toPersianDigits(Math.round(progress))}% ({toPersianDigits(completedCount)} از {toPersianDigits(totalCount)})
+                  </span>
+                </div>
+                <div className="h-1.5 bg-slate-200/70 rounded-full overflow-hidden">
                   <div
-                    className="h-full bg-indigo-500 transition-all duration-500"
+                    className="h-full bg-indigo-500 transition-all duration-500 rounded-full"
                     style={{ width: `${progress}%` }}
                   />
                 </div>
-                {form.checklist.map((item) => (
-                  <div key={item.id} className="flex items-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => toggleCheck(item.id)}
-                      className={`w-5 h-5 rounded-md border flex items-center justify-center ${item.done ? "bg-indigo-600 border-indigo-600 text-white" : "border-slate-300 bg-white"}`}
-                    >
-                      {item.done && <Check size={12} strokeWidth={3} />}
-                    </button>
-                    <span
-                      className={`text-xs font-semibold flex-1 ${item.done ? "line-through text-slate-400" : "text-slate-700"}`}
-                    >
-                      {item.text}
-                    </span>
-                  </div>
-                ))}
+                <div className="space-y-2 max-h-[160px] overflow-y-auto custom-scrollbar pr-1">
+                  {form.checklist.map((item) => (
+                    <div key={item.id} className="flex items-center justify-between gap-2.5 group">
+                      <div className="flex items-center gap-2.5 flex-1 min-w-0">
+                        <button
+                          type="button"
+                          onClick={() => toggleCheck(item.id)}
+                          className={`w-5 h-5 rounded-md border flex items-center justify-center transition-all ${item.done ? "bg-indigo-600 border-indigo-600 text-white" : "border-slate-300 bg-white hover:border-indigo-400"}`}
+                        >
+                          {item.done && <Check size={12} strokeWidth={3} />}
+                        </button>
+                        <span
+                          className={`text-xs font-semibold truncate flex-1 ${item.done ? "line-through text-slate-400" : "text-slate-700"}`}
+                        >
+                          {item.text}
+                        </span>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeCheckItem(item.id)}
+                        className="p-1 text-slate-300 hover:text-rose-500 opacity-0 group-hover:opacity-100 focus:opacity-100 transition-all rounded-md hover:bg-rose-50"
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                    </div>
+                  ))}
+                </div>
               </div>
             )}
             <div className="flex gap-2">
@@ -467,7 +507,7 @@ export const TaskModal: React.FC<Props> = ({
               <button
                 type="button"
                 onClick={addCheckItem}
-                className="bg-indigo-600 text-white rounded-xl px-3.5 h-9"
+                className="bg-indigo-600 text-white rounded-xl px-3.5 h-9 hover:bg-indigo-700 active:scale-95 transition-all flex items-center justify-center"
               >
                 <Plus size={16} />
               </button>
@@ -475,22 +515,65 @@ export const TaskModal: React.FC<Props> = ({
           </div>
         </div>
 
-        {/* فوتر */}
-        <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex flex-row items-center justify-end gap-2.5">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 h-10 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-200/50 transition-all"
-          >
-            انصراف
-          </button>
-          <button
-            type="button"
-            onClick={handleSubmit}
-            className="flex items-center gap-2 text-xs font-bold text-white px-5 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 shadow-md active:scale-95 transition-all"
-          >
-            <Save size={14} /> {task ? "ذخیره تغییرات" : "ایجاد کار جدید"}
-          </button>
+        {/* فوتر به همراه سیستم حذف کار */}
+        <div className="px-6 py-4 border-t border-slate-100 bg-slate-50/50 flex flex-col gap-3">
+          {showDeleteConfirm ? (
+            <div className="flex items-center justify-between bg-rose-50 border border-rose-100 rounded-2xl p-3 animate-in slide-in-from-bottom-2">
+              <div className="flex items-center gap-2 text-rose-700">
+                <AlertTriangle size={16} />
+                <span className="text-xs font-bold">آیا از حذف این وظیفه مطمئن هستید؟</span>
+              </div>
+              <div className="flex gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteConfirm(false)}
+                  className="px-3 py-1.5 bg-white border border-slate-200 text-slate-600 rounded-lg text-xs font-bold hover:bg-slate-50 transition-colors"
+                >
+                  انصراف
+                </button>
+                <button
+                  type="button"
+                  onClick={handleDeleteTask}
+                  className="px-3 py-1.5 bg-rose-600 text-white rounded-lg text-xs font-bold hover:bg-rose-700 transition-colors"
+                >
+                  بله، حذف شود
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-row items-center justify-between w-full">
+              {/* بخش دکمه حذف وظیفه (فقط در حالت ویرایش) */}
+              <div>
+                {task && (
+                  <button
+                    type="button"
+                    onClick={() => setShowDeleteConfirm(true)}
+                    className="flex items-center gap-1.5 px-4 h-10 rounded-xl text-xs font-bold text-rose-600 hover:bg-rose-50 transition-all"
+                  >
+                    <Trash2 size={14} /> حذف وظیفه
+                  </button>
+                )}
+              </div>
+
+              {/* دکمه‌های کنترل فرم */}
+              <div className="flex items-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className="px-4 h-10 rounded-xl text-xs font-bold text-slate-500 hover:bg-slate-200/50 transition-all"
+                >
+                  انصراف
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  className="flex items-center gap-2 text-xs font-bold text-white px-5 h-10 rounded-xl bg-indigo-600 hover:bg-indigo-700 shadow-md active:scale-95 transition-all"
+                >
+                  <Save size={14} /> {task ? "ذخیره تغییرات" : "ایجاد کار جدید"}
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
