@@ -15,10 +15,86 @@ const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 const supabase: SupabaseClient = createClient(supabaseUrl, supabaseKey);
 
+const STATIC_USER = {
+  mobile: "09122764435",
+  password: "FrauAzadeh",
+};
+
+function LoginScreen({ onLogin }: { onLogin: () => void }) {
+  const [mobile, setMobile] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState("");
+
+  const handleLogin = (e: React.FormEvent) => {
+    e.preventDefault();
+    setError("");
+
+    if (
+      mobile.trim() === STATIC_USER.mobile &&
+      password === STATIC_USER.password
+    ) {
+      localStorage.setItem("isAuthenticated", "true");
+      localStorage.setItem("userMobile", mobile);
+      onLogin();
+      return;
+    }
+
+    setError("شماره موبایل یا رمز عبور اشتباه است.");
+  };
+
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-surface-100 via-surface-50 to-indigo-50/30 px-4">
+      <div className="w-full max-w-md rounded-2xl bg-white shadow-lg p-6 relative z-10">
+        <h1 className="text-2xl font-bold text-center mb-6">ورود</h1>
+
+        <form onSubmit={handleLogin} className="space-y-4">
+          <div>
+            <label className="block text-sm mb-1">شماره موبایل</label>
+            <input
+              type="text"
+              value={mobile}
+              onChange={(e) => setMobile(e.target.value)}
+              placeholder="09122764435"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm mb-1">رمز عبور</label>
+            <input
+              type="password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="رمز عبور"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500"
+            />
+          </div>
+
+          {error && (
+            <div className="text-red-500 text-sm text-center">{error}</div>
+          )}
+
+          <button
+            type="submit"
+            className="w-full rounded-lg bg-blue-600 text-white py-2 font-medium hover:bg-blue-700 transition"
+          >
+            ورود
+          </button>
+        </form>
+      </div>
+    </div>
+  );
+}
+
 function App() {
   const [showNewTask, setShowNewTask] = useState(false);
+  const [isAuthenticated, setIsAuthenticated] = useState(
+    localStorage.getItem("isAuthenticated") === "true",
+  );
 
   useEffect(() => {
+    if (!isAuthenticated) return;
+
     const checkSupabase = async () => {
       try {
         const { error } = await supabase.from("tasks").select("*").limit(1);
@@ -51,7 +127,11 @@ function App() {
 
     void checkSupabase();
     void setupNotifications();
-  }, []);
+  }, [isAuthenticated]);
+
+  if (!isAuthenticated) {
+    return <LoginScreen onLogin={() => setIsAuthenticated(true)} />;
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-surface-100 via-surface-50 to-indigo-50/30">
