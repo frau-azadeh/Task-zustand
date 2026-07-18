@@ -231,8 +231,7 @@ export const TaskModal: React.FC<Props> = ({
     const checklistItemsCount = form.checklist.length;
 
     const isChecklistCompleted =
-      checklistItemsCount > 0 &&
-      completedItemsCount === checklistItemsCount;
+      checklistItemsCount > 0 && completedItemsCount === checklistItemsCount;
 
     const nextColumnId: ColumnId = isChecklistCompleted
       ? doneColumnId
@@ -313,10 +312,7 @@ export const TaskModal: React.FC<Props> = ({
         return;
       }
 
-      const { error } = await supabase
-        .from("tasks")
-        .delete()
-        .eq("id", task.id);
+      const { error } = await supabase.from("tasks").delete().eq("id", task.id);
 
       if (error) throw error;
 
@@ -552,8 +548,7 @@ export const TaskModal: React.FC<Props> = ({
       ).length;
 
       const isCompleted =
-        nextChecklist.length > 0 &&
-        nextCompletedCount === nextChecklist.length;
+        nextChecklist.length > 0 && nextCompletedCount === nextChecklist.length;
 
       return {
         ...currentForm,
@@ -574,8 +569,7 @@ export const TaskModal: React.FC<Props> = ({
       ).length;
 
       const isCompleted =
-        nextChecklist.length > 0 &&
-        nextCompletedCount === nextChecklist.length;
+        nextChecklist.length > 0 && nextCompletedCount === nextChecklist.length;
 
       return {
         ...currentForm,
@@ -588,12 +582,9 @@ export const TaskModal: React.FC<Props> = ({
   const completedCount = form.checklist.filter((item) => item.done).length;
   const totalCount = form.checklist.length;
 
-  const progress =
-    totalCount > 0 ? (completedCount / totalCount) * 100 : 0;
+  const progress = totalCount > 0 ? (completedCount / totalCount) * 100 : 0;
 
-  const handleBackdropClick = (
-    event: React.MouseEvent<HTMLDivElement>,
-  ) => {
+  const handleBackdropClick = (event: React.MouseEvent<HTMLDivElement>) => {
     if (
       event.target === event.currentTarget &&
       !submittingRef.current &&
@@ -642,9 +633,7 @@ export const TaskModal: React.FC<Props> = ({
               ref={titleRef}
               type="text"
               className={`w-full bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-2xl px-4 h-11 text-sm font-medium transition-all ${
-                errors.title
-                  ? "ring-2 ring-rose-500/20 bg-rose-50/20"
-                  : ""
+                errors.title ? "ring-2 ring-rose-500/20 bg-rose-50/20" : ""
               }`}
               placeholder="مثلاً: تهیه پروپوزال فنی..."
               value={form.title}
@@ -764,10 +753,7 @@ export const TaskModal: React.FC<Props> = ({
                 );
 
                 return (
-                  <div
-                    key={tagId}
-                    className="group relative flex items-center"
-                  >
+                  <div key={tagId} className="group relative flex items-center">
                     <button
                       type="button"
                       onClick={() => toggleTag(tag.id)}
@@ -793,9 +779,7 @@ export const TaskModal: React.FC<Props> = ({
 
                     <button
                       type="button"
-                      onClick={(event) =>
-                        openDeleteTagConfirm(event, tagId)
-                      }
+                      onClick={(event) => openDeleteTagConfirm(event, tagId)}
                       disabled={isDeletingTag}
                       className="w-7 h-7 flex items-center justify-center rounded-lg border border-slate-200 text-slate-400 hover:text-rose-600 hover:border-rose-200 transition-all mr-1 disabled:opacity-50 disabled:cursor-not-allowed"
                       aria-label={`حذف برچسب ${tag.label}`}
@@ -825,10 +809,7 @@ export const TaskModal: React.FC<Props> = ({
                 onClick={(event) => event.stopPropagation()}
               >
                 <div className="flex items-start gap-2 text-rose-700">
-                  <AlertTriangle
-                    size={16}
-                    className="shrink-0 mt-0.5"
-                  />
+                  <AlertTriangle size={16} className="shrink-0 mt-0.5" />
 
                   <div className="space-y-0.5">
                     <p className="text-xs font-bold">
@@ -873,9 +854,7 @@ export const TaskModal: React.FC<Props> = ({
                     className="flex-1 bg-white border border-slate-200 rounded-lg px-3 h-8 text-xs font-medium focus:ring-1 focus:ring-indigo-500"
                     placeholder="نام تگ جدید..."
                     value={newTagLabel}
-                    onChange={(event) =>
-                      setNewTagLabel(event.target.value)
-                    }
+                    onChange={(event) => setNewTagLabel(event.target.value)}
                     onKeyDown={(event) => {
                       if (event.key === "Enter") {
                         event.preventDefault();
@@ -944,30 +923,30 @@ export const TaskModal: React.FC<Props> = ({
               </label>
 
               <div className="flex gap-1.5 flex-wrap">
-                {(
-                  ["low", "medium", "high", "urgent"] as Priority[]
-                ).map((priority) => (
-                  <button
-                    key={priority}
-                    type="button"
-                    onClick={() =>
-                      setForm((currentForm) => ({
-                        ...currentForm,
-                        priority,
-                      }))
-                    }
-                    className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all ${
-                      form.priority === priority
-                        ? `${PRIORITY_CONFIG[priority].bg} ${PRIORITY_CONFIG[priority].color} border-indigo-200 ring-2 ring-indigo-500/10`
-                        : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"
-                    }`}
-                  >
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${PRIORITY_CONFIG[priority].dot}`}
-                    />
-                    {PRIORITY_CONFIG[priority].label}
-                  </button>
-                ))}
+                {(["low", "medium", "high", "urgent"] as Priority[]).map(
+                  (priority) => (
+                    <button
+                      key={priority}
+                      type="button"
+                      onClick={() =>
+                        setForm((currentForm) => ({
+                          ...currentForm,
+                          priority,
+                        }))
+                      }
+                      className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border text-xs font-bold transition-all ${
+                        form.priority === priority
+                          ? `${PRIORITY_CONFIG[priority].bg} ${PRIORITY_CONFIG[priority].color} border-indigo-200 ring-2 ring-indigo-500/10`
+                          : "bg-white text-slate-500 border-slate-200 hover:border-slate-300"
+                      }`}
+                    >
+                      <span
+                        className={`w-1.5 h-1.5 rounded-full ${PRIORITY_CONFIG[priority].dot}`}
+                      />
+                      {PRIORITY_CONFIG[priority].label}
+                    </button>
+                  ),
+                )}
               </div>
             </div>
 
@@ -1067,9 +1046,7 @@ export const TaskModal: React.FC<Props> = ({
                                 : `انجام ${item.text}`
                             }
                           >
-                            {item.done && (
-                              <Check size={12} strokeWidth={3} />
-                            )}
+                            {item.done && <Check size={12} strokeWidth={3} />}
                           </button>
 
                           <span
@@ -1152,9 +1129,7 @@ export const TaskModal: React.FC<Props> = ({
                 className="flex-1 bg-slate-50 border-0 focus:ring-2 focus:ring-indigo-500/20 rounded-xl px-3.5 h-9 text-xs font-semibold"
                 placeholder="آیتم جدید..."
                 value={newCheckItem}
-                onChange={(event) =>
-                  setNewCheckItem(event.target.value)
-                }
+                onChange={(event) => setNewCheckItem(event.target.value)}
                 onKeyDown={(event) => {
                   if (event.key === "Enter") {
                     event.preventDefault();
