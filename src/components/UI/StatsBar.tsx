@@ -1,4 +1,3 @@
-
 import React from "react";
 import { CheckCircle2, Clock, AlertTriangle, TrendingUp } from "lucide-react";
 import { useStore, COLUMNS } from "../../store";
@@ -11,11 +10,13 @@ export const StatsBar: React.FC = () => {
   today.setHours(0, 0, 0, 0);
 
   const validColumnIds = new Set(
-    COLUMNS.map((column) => String(column.id).toLowerCase())
+    COLUMNS.map((column) => String(column.id).toLowerCase()),
   );
 
   const visibleTasks = tasks.filter((task) =>
-    task.columnId ? validColumnIds.has(String(task.columnId).toLowerCase()) : false
+    task.columnId
+      ? validColumnIds.has(String(task.columnId).toLowerCase())
+      : false,
   );
 
   const doneColumn = COLUMNS.find((column) => {
@@ -47,9 +48,11 @@ export const StatsBar: React.FC = () => {
   };
 
   const total = visibleTasks.length;
-  const done = visibleTasks.filter((t) => isDoneTask(String(t.columnId))).length;
+  const done = visibleTasks.filter((t) =>
+    isDoneTask(String(t.columnId)),
+  ).length;
   const inProg = visibleTasks.filter(
-    (t) => String(t.columnId).toLowerCase() === "in-progress"
+    (t) => String(t.columnId).toLowerCase() === "in-progress",
   ).length;
 
   const overdue = visibleTasks.filter((t) => {
