@@ -34,12 +34,18 @@ export const useStore = create<AppState>()(
           ? Math.max(...columnTasks.map((t) => t.order)) + 1
           : 0;
 
+        // برای جلوگیری از خطای TypeScript فیلد id احتمالی را از ورودی استخراج می‌کنیم
+        const incomingTask = task as Partial<Task>;
+
         const newTask: Task = {
           ...task,
-          id: `t-${Date.now()}`,
+          id: incomingTask.id || `t-${Date.now()}`,
           createdAt: new Date().toISOString(),
           updatedAt: new Date().toISOString(),
           order: maxOrder,
+          reminderEnabled: task.reminderEnabled ?? true,
+          reminderTime: task.reminderTime ?? "08:00",
+          reminderSentFor: incomingTask.reminderSentFor ?? null,
         };
 
         set((state) => ({
@@ -176,7 +182,6 @@ export const useStore = create<AppState>()(
     {
       name: "taskmaster-storage",
       version: 2,
-      // اطمینان از اینکه مقدار فیلتر خالی لود نشود
       merge: (persistedState: any, currentState) => {
         return {
           ...currentState,
@@ -194,7 +199,7 @@ export const selectFilteredTasks = (
   columnId: ColumnId,
 ): Task[] => {
   const { tasks, filter } = state;
-  
+
   // لایه دفاعی برای جلوگیری از ارور در صورت لود نشدن درست فیلترها
   const activeFilter = filter || DEFAULT_FILTER;
 
@@ -203,10 +208,10 @@ export const selectFilteredTasks = (
 
   return tasks
     .filter((task) => {
-      // ۱. بررسی ستون
+      // 1. بررسی ستون
       if (task.columnId !== columnId) return false;
 
-      // ۲. فیلتر جستجو (عنوان و توضیحات)
+      // 2. فیلتر جستجو (عنوان و توضیحات)
       if (activeFilter.search && activeFilter.search.trim() !== "") {
         const q = activeFilter.search.toLowerCase().trim();
         const titleMatch = task.title?.toLowerCase().includes(q) || false;
@@ -214,7 +219,7 @@ export const selectFilteredTasks = (
         if (!titleMatch && !descMatch) return false;
       }
 
-      // ۳. فیلتر اولویت
+      // 3. فیلتر اولویت
       if (
         activeFilter.priorities &&
         activeFilter.priorities.length > 0 &&
@@ -223,34 +228,32 @@ export const selectFilteredTasks = (
         return false;
       }
 
-      // ۴. فیلتر برچسب‌ها
-      if (
-        activeFilter.tags &&
-        activeFilter.tags.length > 0
-      ) {
-        // اگر تسک هیچ تگی نداشت یا تگ‌های تسک شامل هیچ‌کدام از فیلترها نبود
+      // 4. فیلتر برچسب‌ها
+      if (activeFilter.tags && activeFilter.tags.length > 0) {
         if (!task.tags || !task.tags.some((id) => activeFilter.tags.includes(id))) {
           return false;
         }
       }
 
-      // ۵. فیلتر تاریخ تحویل (Due Date)
+      // 5. فیلتر تاریخ تحویل (Due Date)
       if (activeFilter.dueDateRange && activeFilter.dueDateRange !== "all") {
         if (!task.dueDate) {
-          return false; // اگر فیلتر تاریخ فعال باشد ولی تسک تاریخ تحویل نداشته باشد
+          return false;
         }
 
         const due = new Date(task.dueDate);
         due.setHours(0, 0, 0, 0);
 
-        // محاسبه مابه‌تفاوت به روز
         const diffTime = due.getTime() - today.getTime();
         const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
         if (activeFilter.dueDateRange === "today" && diffDays !== 0) {
           return false;
         }
-        if (activeFilter.dueDateRange === "week" && (diffDays < 0 || diffDays > 7)) {
+        if (
+          activeFilter.dueDateRange === "week" &&
+          (diffDays < 0 || diffDays > 7)
+        ) {
           return false;
         }
         if (activeFilter.dueDateRange === "overdue" && diffDays >= 0) {
@@ -264,7 +267,6 @@ export const selectFilteredTasks = (
 };
 
 export const PRIORITY_CONFIG = {
-  // کدهای قبلی دست‌نخورده باقی می‌مانند...
   low: {
     label: "کم",
     color: "text-slate-500",

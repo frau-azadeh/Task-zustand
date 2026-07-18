@@ -148,6 +148,35 @@ function LoginScreen({ onLogin }: LoginScreenProps) {
   );
 }
 
+const mapDbTaskToTask = (row: any) => ({
+  ...row,
+  id: String(row.id),
+  title: row.title ?? row.name ?? "",
+  description: row.description ?? "",
+  columnId: row.column_id ?? row.columnId ?? "todo",
+  priority: row.priority ?? "medium",
+  tags: Array.isArray(row.tags) ? row.tags : [],
+  dueDate: row.due_date ?? row.dueDate ?? null,
+  checklist: Array.isArray(row.checklist) ? row.checklist : [],
+  reminderEnabled: row.reminder_enabled ?? row.reminderEnabled ?? true,
+  reminderTime: String(row.reminder_time ?? row.reminderTime ?? "08:00").slice(
+    0,
+    5,
+  ),
+  reminderSentFor: row.reminder_sent_for ?? row.reminderSentFor ?? null,
+  createdAt: row.created_at ?? row.createdAt ?? new Date().toISOString(),
+  updatedAt: row.updated_at ?? row.updatedAt ?? new Date().toISOString(),
+  order: typeof row.order === "number" ? row.order : Number(row.order ?? 0),
+});
+
+const mapDbTagToTag = (row: any) => ({
+  ...row,
+  id: String(row.id),
+  name: row.name ?? row.title ?? "",
+  color: row.color ?? "bg-slate-200",
+  order: typeof row.order === "number" ? row.order : Number(row.order ?? 0),
+});
+
 function App() {
   const [showNewTask, setShowNewTask] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(
@@ -159,14 +188,15 @@ function App() {
     setTasks?: (tasks: any[]) => void;
     setTags?: (tags: any[]) => void;
   };
+
   const fetchUserData = async () => {
     const userId = localStorage.getItem("userId")?.trim();
     if (!userId) return;
 
     try {
       setSyncing(true);
-      
-      // ۱. ابتدا تسک‌ها را بگیرید
+
+      // 1) تسک‌ها
       const { data: tasksData, error: tasksError } = await supabase
         .from("tasks")
         .select("*")
@@ -175,28 +205,25 @@ function App() {
 
       if (tasksError) throw tasksError;
 
-      // فقط اگر دیتا با موفقیت آمد، استور را آپدیت کنید
       if (tasksData) {
-        setTasks?.(tasksData);
+        setTasks?.(tasksData.map(mapDbTaskToTask));
       }
 
-      // ۲. سپس تگ‌ها را بگیرید (بدون order برای جلوگیری از خطای ۴۰۰)
+      // 2) تگ‌ها
       const { data: tagsData, error: tagsError } = await supabase
         .from("tags")
         .select("*")
         .eq("user_id", userId);
 
       if (!tagsError && tagsData) {
-        setTags?.(tagsData);
+        setTags?.(tagsData.map(mapDbTagToTag));
       }
     } catch (error) {
       console.error("Sync error:", error);
-      // اینجا توست را نشان ندهید تا کاربر اذیت نشود، فقط در کنسول لاگ کنید
     } finally {
       setSyncing(false);
     }
   };
-
 
   const handleLogin = async () => {
     setIsAuthenticated(true);
@@ -286,21 +313,17 @@ function App() {
           onNewTask={() => setShowNewTask(true)}
           onLogout={handleLogout}
         />
+
         <main className="px-4 pb-6">
-          {/* 
-             اگر در حال سینک هستیم و هیچ تسکی هم نداریم، لودینگ نشان بده.
-             این باعث می‌شود بعد از رفرش، بورد خالی برای لحظه‌ای نپرد.
-          */}
           {syncing ? (
             <div className="flex flex-col items-center justify-center py-20 text-slate-500">
-              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mb-4"></div>
+              <div className="mb-4 h-8 w-8 animate-spin rounded-full border-b-2 border-indigo-600" />
               در حال دریافت اطلاعات...
             </div>
           ) : (
             <Board />
           )}
         </main>
-
       </div>
 
       {showNewTask && <TaskModal onClose={() => setShowNewTask(false)} />}
