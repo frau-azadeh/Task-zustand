@@ -1,18 +1,62 @@
 import React from "react";
 import { CheckCircle2, Clock, AlertTriangle, TrendingUp } from "lucide-react";
-import { useStore } from "../../store";
+import { useStore, COLUMNS } from "../../store";
 import { toPersianDigits } from "../../utils";
 
 export const StatsBar: React.FC = () => {
   const { tasks } = useStore();
+
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
-  const total = tasks.length;
-  const done = tasks.filter((t) => t.columnId === "done").length;
-  const inProg = tasks.filter((t) => t.columnId === "in-progress").length;
-  const overdue = tasks.filter((t) => {
-    if (!t.dueDate || t.columnId === "done") return false;
+  const validColumnIds = new Set(
+    COLUMNS.map((column) => String(column.id).toLowerCase()),
+  );
+
+  const visibleTasks = tasks.filter((task) =>
+    task.columnId
+      ? validColumnIds.has(String(task.columnId).toLowerCase())
+      : false,
+  );
+
+  const doneColumn = COLUMNS.find((column) => {
+    const normalizedId = String(column.id).toLowerCase();
+    const normalizedTitle = String((column as any).title ?? "").toLowerCase();
+
+    return (
+      normalizedId === "done" ||
+      normalizedId === "completed" ||
+      normalizedId === "complete" ||
+      normalizedTitle === "done" ||
+      normalizedTitle === "completed" ||
+      normalizedTitle === "complete" ||
+      normalizedTitle === "انجام شد"
+    );
+  });
+
+  const doneColumnId = String(doneColumn?.id ?? "done").toLowerCase();
+
+  const isDoneTask = (columnId: string) => {
+    const normalizedId = String(columnId).toLowerCase();
+
+    return (
+      normalizedId === doneColumnId ||
+      normalizedId === "done" ||
+      normalizedId === "completed" ||
+      normalizedId === "complete"
+    );
+  };
+
+  const total = visibleTasks.length;
+  const done = visibleTasks.filter((t) =>
+    isDoneTask(String(t.columnId)),
+  ).length;
+  const inProg = visibleTasks.filter(
+    (t) => String(t.columnId).toLowerCase() === "in-progress",
+  ).length;
+
+  const overdue = visibleTasks.filter((t) => {
+    if (!t.dueDate || isDoneTask(String(t.columnId))) return false;
     const d = new Date(t.dueDate);
     d.setHours(0, 0, 0, 0);
     return d < today;
