@@ -7,11 +7,8 @@ interface Props {
 }
 
 export const Header: React.FC<Props> = ({ onNewTask, onLogout }) => {
-<<<<<<< HEAD
-=======
   const userMobile = localStorage.getItem("userMobile");
 
->>>>>>> 6489802790d8411be6eb66cb733b9db0a27b5b04
   return (
     <header
       className="sticky top-0 z-40 w-full border-b border-zinc-200/70 bg-white/85 backdrop-blur-md transition-all duration-300"
@@ -26,13 +23,10 @@ export const Header: React.FC<Props> = ({ onNewTask, onLogout }) => {
             </div>
 
             <div className="flex flex-col leading-tight">
-<<<<<<< HEAD
-              <span className="mt-0.5 text-[12px] font-medium text-zinc-500">
-=======
               <span className="text-sm font-semibold text-zinc-900">
->>>>>>> 6489802790d8411be6eb66cb733b9db0a27b5b04
                 سامانه مدیریت هوشمند وظایف
               </span>
+
               {userMobile && (
                 <span className="mt-0.5 text-[12px] font-medium text-zinc-500">
                   {userMobile}
@@ -44,11 +38,7 @@ export const Header: React.FC<Props> = ({ onNewTask, onLogout }) => {
           <div className="flex items-center gap-2">
             <button
               onClick={onLogout}
-<<<<<<< HEAD
-              className="flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 shadow-sm transition-all duration-300 hover:bg-zinc-50"
-=======
-              className="group flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 shadow-sm transition-all duration-300 hover:bg-zinc-50 hover:border-zinc-300 active:scale-[0.98]"
->>>>>>> 6489802790d8411be6eb66cb733b9db0a27b5b04
+              className="group flex items-center justify-center gap-2 rounded-xl border border-zinc-200 bg-white px-4 py-2.5 text-sm font-semibold text-zinc-700 shadow-sm transition-all duration-300 hover:border-zinc-300 hover:bg-zinc-50 active:scale-[0.98]"
             >
               <LogOut size={18} />
               <span className="hidden sm:inline">خروج</span>
