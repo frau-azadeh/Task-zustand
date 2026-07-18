@@ -1,8 +1,94 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { AppState, Task, Tag, ColumnId, FilterState, TaskInput } from "../types";
+// ==========================================
+// 1. تعاریف تایپ‌ها (Types & Interfaces)
+// ==========================================
+export type Priority = "low" | "medium" | "high" | "urgent";
+export type ColumnId = "todo" | "in-progress" | "done";
 
+export interface Tag {
+  id: string;
+  label: string; // این فیلد در استور و کامپوننت‌ها به عنوان نام برچسب استفاده می‌شود
+  color: string;
+  order: number;
+}
+
+export interface ChecklistItem {
+  id: string;
+  text: string;
+  done: boolean;
+  startTime?: string;
+  endTime?: string;
+}
+
+export interface Attachment {
+  id: string;
+  name: string;
+  size: string;
+  type: string;
+  data: string;
+}
+
+export interface Task {
+  id: string;
+  title: string;
+  description: string;
+  priority: Priority;
+  tags: string[];
+  columnId: ColumnId;
+  dueDate: string | null;
+  checklist: ChecklistItem[];
+  createdAt: string;
+  updatedAt: string;
+  order: number;
+  projectLink?: string;
+  attachments?: Attachment[];
+  reminderEnabled: boolean;
+  reminderTime: string;
+  reminderSentFor?: string | null;
+}
+
+export interface FilterState {
+  priorities: Priority[];
+  tags: string[];
+  dueDateRange: "all" | "today" | "week" | "overdue";
+  search: string;
+}
+
+// ورودی متد ایجاد تسک؛ فیلدهای سیستمی را اختیاری می‌کنیم تا هم کلاینت و هم پاسخ دیتابیس بدون خطا در آن بنشینند.
+export type TaskInput = Omit<Task, "id" | "createdAt" | "updatedAt" | "order"> & {
+  id?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  order?: number;
+};
+
+export interface AppState {
+  tasks: Task[];
+  tags: Tag[];
+  filter: FilterState;
+  activeTaskId: string | null;
+
+  setTasks: (tasks: Task[]) => void;
+  addTask: (task: TaskInput) => void;
+  updateTask: (id: string, updates: Partial<Task>) => void;
+  deleteTask: (id: string) => void;
+  moveTask: (taskId: string, toColumn: ColumnId, newOrder?: number) => void;
+  reorderTasks: (columnId: ColumnId, activeId: string, overId: string) => void;
+
+  addTag: (tag: Omit<Tag, "id" | "order">) => void;
+  updateTagsOrder: (tags: Tag[]) => void;
+  deleteTag: (id: string) => void;
+
+  setFilter: (filter: Partial<FilterState>) => void;
+  clearFilter: () => void;
+  setActiveTask: (id: string | null) => void;
+}
+
+// ==========================================
+// 2. مقادیر پیش‌فرض فیلتر (Default Filters)
+// ==========================================
 const DEFAULT_FILTER: FilterState = {
   priorities: [],
   tags: [],
@@ -10,6 +96,9 @@ const DEFAULT_FILTER: FilterState = {
   search: "",
 };
 
+// ==========================================
+// 3. پیاده‌سازی Zustand Store
+// ==========================================
 export const useStore = create<AppState>()(
   persist(
     (set, get) => ({
@@ -19,35 +108,36 @@ export const useStore = create<AppState>()(
       activeTaskId: null,
 
       // =======================
-      // TASK
+      // عملیات‌های تسک (Task Actions)
       // =======================
       setTasks: (tasks) => {
         set({ tasks });
       },
 
-     addTask: (task: TaskInput) => {
-  const columnTasks = get().tasks.filter((t) => t.columnId === task.columnId);
+      addTask: (task: TaskInput) => {
+        const columnTasks = get().tasks.filter(
+          (t) => t.columnId === task.columnId
+        );
 
-  const maxOrder = columnTasks.length
-    ? Math.max(...columnTasks.map((t) => t.order)) + 1
-    : 0;
+        const maxOrder = columnTasks.length
+          ? Math.max(...columnTasks.map((t) => t.order)) + 1
+          : 0;
 
-  const newTask: Task = {
-    ...task,
-    id: task.id ?? `t-${Date.now()}`,
-    createdAt: task.createdAt ?? new Date().toISOString(),
-    updatedAt: new Date().toISOString(),
-    order: task.order ?? maxOrder,
-    reminderEnabled: task.reminderEnabled ?? true,
-    reminderTime: task.reminderTime ?? "08:00",
-    reminderSentFor: task.reminderSentFor ?? null,
-  };
+        const newTask: Task = {
+          ...task,
+          id: task.id || `t-${Date.now()}`,
+          createdAt: task.createdAt || new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          order: task.order ?? maxOrder,
+          reminderEnabled: task.reminderEnabled ?? true,
+          reminderTime: task.reminderTime ?? "08:00",
+          reminderSentFor: task.reminderSentFor ?? null,
+        };
 
-  set((state) => ({
-    tasks: [...state.tasks, newTask],
-  }));
-},
-
+        set((state) => ({
+          tasks: [...state.tasks, newTask],
+        }));
+      },
 
       updateTask: (id, updates) => {
         set((state) => ({
@@ -58,7 +148,7 @@ export const useStore = create<AppState>()(
                   ...updates,
                   updatedAt: new Date().toISOString(),
                 }
-              : t,
+              : t
           ),
         }));
       },
@@ -85,7 +175,7 @@ export const useStore = create<AppState>()(
                   order,
                   updatedAt: new Date().toISOString(),
                 }
-              : t,
+              : t
           ),
         }));
       },
@@ -118,7 +208,7 @@ export const useStore = create<AppState>()(
       },
 
       // =======================
-      // TAG
+      // عملیات‌های برچسب (Tag Actions)
       // =======================
       addTag: (tag) => {
         const newTag: Tag = {
@@ -152,7 +242,7 @@ export const useStore = create<AppState>()(
       },
 
       // =======================
-      // FILTER
+      // عملیات‌های فیلتر (Filter Actions)
       // =======================
       setFilter: (filterUpdates) => {
         set((state) => ({
@@ -185,18 +275,18 @@ export const useStore = create<AppState>()(
           filter: persistedState?.filter || DEFAULT_FILTER,
         };
       },
-    },
+    }
   ),
 );
 
-// اصلاح و بهینه‌سازی منطق فیلترها در سلکتور
+// ==========================================
+// 4. سلکتور فیلتر تسک‌ها (Filtered Tasks Selector)
+// ==========================================
 export const selectFilteredTasks = (
   state: AppState,
-  columnId: ColumnId,
+  columnId: ColumnId
 ): Task[] => {
   const { tasks, filter } = state;
-
-  // لایه دفاعی برای جلوگیری از ارور در صورت لود نشدن درست فیلترها
   const activeFilter = filter || DEFAULT_FILTER;
 
   const today = new Date();
@@ -204,10 +294,10 @@ export const selectFilteredTasks = (
 
   return tasks
     .filter((task) => {
-      // 1. بررسی ستون
+      // ۱. تطابق ستون
       if (task.columnId !== columnId) return false;
 
-      // 2. فیلتر جستجو (عنوان و توضیحات)
+      // ۲. فیلتر جستجوی متنی
       if (activeFilter.search && activeFilter.search.trim() !== "") {
         const q = activeFilter.search.toLowerCase().trim();
         const titleMatch = task.title?.toLowerCase().includes(q) || false;
@@ -215,7 +305,7 @@ export const selectFilteredTasks = (
         if (!titleMatch && !descMatch) return false;
       }
 
-      // 3. فیلتر اولویت
+      // ۳. فیلتر اولویت تسک
       if (
         activeFilter.priorities &&
         activeFilter.priorities.length > 0 &&
@@ -224,14 +314,14 @@ export const selectFilteredTasks = (
         return false;
       }
 
-      // 4. فیلتر برچسب‌ها
+      // ۴. فیلتر برچسب‌ها
       if (activeFilter.tags && activeFilter.tags.length > 0) {
         if (!task.tags || !task.tags.some((id) => activeFilter.tags.includes(id))) {
           return false;
         }
       }
 
-      // 5. فیلتر تاریخ تحویل (Due Date)
+      // ۵. فیلتر بازه زمانی تحویل (Due Date)
       if (activeFilter.dueDateRange && activeFilter.dueDateRange !== "all") {
         if (!task.dueDate) {
           return false;
@@ -262,6 +352,9 @@ export const selectFilteredTasks = (
     .sort((a, b) => a.order - b.order);
 };
 
+// ==========================================
+// 5. متغیرهای ثابت کمکی (Helper Constants)
+// ==========================================
 export const PRIORITY_CONFIG = {
   low: {
     label: "کم",
