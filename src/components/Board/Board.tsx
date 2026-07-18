@@ -14,7 +14,7 @@ import {
 
 import { Task, ColumnId } from "../../types";
 // اضافه کردن سلکتور فیلتر به ایمپورت‌ها
-import { useStore, COLUMNS, selectFilteredTasks } from "../../store";
+import { useStore, COLUMNS} from "../../store";
 import { Column } from "../Column/Column";
 import { TaskCard } from "../Card/TaskCard";
 import { TaskModal } from "../Modal/TaskModal";

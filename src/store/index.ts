@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { AppState, Task, Tag, ColumnId, FilterState, Priority } from "../types";
+import { AppState, Task, Tag, ColumnId, FilterState } from "../types";
 
 const DEFAULT_FILTER: FilterState = {
   priorities: [],
