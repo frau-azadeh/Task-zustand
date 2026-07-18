@@ -8,6 +8,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
+      includeAssets: ['pwa-192.png', 'pwa-512.png', 'favicon.ico', 'robots.txt'], // دارایی‌های ثابت را اینجا لیست کن
       manifest: {
         name: "مدیریت پروژه",
         short_name: "Task Board",
@@ -21,23 +22,29 @@ export default defineConfig({
         lang: "fa",
         icons: [
           {
-            src: "/pwa-192.png",
+            src: "pwa-192.png", // اسلش اول را برداشتم تا در برخی مرورگرها بهتر شناسایی شود
             sizes: "192x192",
             type: "image/png",
+            purpose: "any"
           },
           {
-            src: "/pwa-512.png",
+            src: "pwa-512.png",
             sizes: "512x512",
             type: "image/png",
+            purpose: "any"
           },
           {
-            src: "/pwa-512.png",
+            src: "pwa-512.png",
             sizes: "512x512",
             type: "image/png",
-            purpose: "any maskable",
-          },
+            purpose: "maskable" // جدا کردن maskable برای اندروید بسیار مهم است
+          }
         ],
       },
+      // این بخش باعث می‌شود Service Worker در حالت توسعه هم تست شود
+      devOptions: {
+        enabled: true 
+      }
     }),
   ],
   resolve: {
