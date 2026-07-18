@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useMemo, useState } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -11,54 +11,24 @@ import {
   TouchSensor,
   PointerSensor,
 } from "@dnd-kit/core";
+
 import { Task, ColumnId } from "../../types";
-import { useStore, selectFilteredTasks, COLUMNS } from "../../store";
+import { useStore, COLUMNS } from "../../store";
 import { Column } from "../Column/Column";
 import { TaskCard } from "../Card/TaskCard";
 import { TaskModal } from "../Modal/TaskModal";
 import { FilterBar } from "../Filter/FilterBar";
 import { StatsBar } from "../UI/StatsBar";
-import { supabase } from "../../App"; // فرض بر این است که supabase را در App اکسپورت کردیم
 
 export const Board: React.FC = () => {
-  const store = useStore();
-  const { moveTask, reorderTasks, setTasks } = store;
+  const tasks = useStore((state) => state.tasks);
+  const moveTask = useStore((state) => state.moveTask);
+  const reorderTasks = useStore((state) => state.reorderTasks);
 
   const [activeTask, setActiveTask] = useState<Task | null>(null);
   const [modalTask, setModalTask] = useState<Task | null | undefined>(undefined);
   const [defaultCol, setDefaultCol] = useState<ColumnId>("todo");
   const [activeTab, setActiveTab] = useState<ColumnId>("todo");
-  const [isLoading, setIsLoading] = useState(true);
-
-  // ۱. واکشی تسک‌ها از دیتابیس هنگام لود شدن صفحه
-  useEffect(() => {
-    const fetchTasks = async () => {
-      const userId = localStorage.getItem("userId");
-      if (!userId) return;
-
-      try {
-        setIsLoading(true);
-        const { data, error } = await supabase
-          .from("tasks")
-          .select("*")
-          .eq("user_id", userId)
-          .order("created_at", { ascending: false });
-
-        if (error) throw error;
-
-        if (data) {
-          // تبدیل داده‌های دیتابیس به فرمت استور (اگر نام فیلدها متفاوت است)
-          setTasks(data as Task[]); 
-        }
-      } catch (err) {
-        console.error("Error fetching tasks:", err);
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    fetchTasks();
-  }, [setTasks]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -67,43 +37,88 @@ export const Board: React.FC = () => {
     }),
   );
 
-  // Drag Handlers
+  /**
+   * این بخش برای حل مشکل نمایش بعد از رفرش است.
+   *
+   * اگر داده از Supabase با column_id آمده باشد،
+   * یا columnId نداشته باشد،
+   * اینجا آن را به فرم قابل استفاده در Board تبدیل می‌کنیم.
+   */
+  const normalizedTasks = useMemo(() => {
+    return tasks.map((task) => {
+      const rawTask = task as any;
+
+      return {
+        ...task,
+        columnId:
+          task.columnId ||
+          rawTask.column_id ||
+          rawTask.column ||
+          "todo",
+      } as Task;
+    });
+  }, [tasks]);
+
+  const getTasksByColumn = (columnId: ColumnId) => {
+    return normalizedTasks.filter((task) => task.columnId === columnId);
+  };
+
   const handleDragStart = (event: DragStartEvent) => {
-    const task = store.tasks.find((t) => t.id === event.active.id);
-    if (task) setActiveTask(task);
+    const task = normalizedTasks.find((t) => t.id === String(event.active.id));
+
+    if (task) {
+      setActiveTask(task);
+    }
   };
 
   const handleDragOver = (event: DragOverEvent) => {
     const { active, over } = event;
+
     if (!over || active.id === over.id) return;
-    const activeTask = store.tasks.find((t) => t.id === active.id);
-    if (!activeTask) return;
+
+    const activeTaskItem = normalizedTasks.find(
+      (t) => t.id === String(active.id),
+    );
+
+    if (!activeTaskItem) return;
 
     const overColumn = COLUMNS.find((c) => c.id === over.id);
-    if (overColumn && activeTask.columnId !== overColumn.id) {
-      moveTask(String(active.id), overColumn.id as ColumnId);
+
+    if (overColumn && activeTaskItem.columnId !== overColumn.id) {
+      moveTask(String(active.id), overColumn.id);
       return;
     }
 
-    const overTask = store.tasks.find((t) => t.id === over.id);
-    if (overTask && activeTask.columnId !== overTask.columnId) {
+    const overTask = normalizedTasks.find((t) => t.id === String(over.id));
+
+    if (overTask && activeTaskItem.columnId !== overTask.columnId) {
       moveTask(String(active.id), overTask.columnId);
     }
   };
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
+
     setActiveTask(null);
+
     if (!over || active.id === over.id) return;
-    const activeTaskItem = store.tasks.find((t) => t.id === active.id);
-    const overTask = store.tasks.find((t) => t.id === over.id);
+
+    const activeTaskItem = normalizedTasks.find(
+      (t) => t.id === String(active.id),
+    );
+
+    const overTask = normalizedTasks.find((t) => t.id === String(over.id));
 
     if (
       activeTaskItem &&
       overTask &&
       activeTaskItem.columnId === overTask.columnId
     ) {
-      reorderTasks(activeTaskItem.columnId, String(active.id), String(over.id));
+      reorderTasks(
+        activeTaskItem.columnId,
+        String(active.id),
+        String(over.id),
+      );
     }
   };
 
@@ -112,92 +127,94 @@ export const Board: React.FC = () => {
     setModalTask(null);
   };
 
-  const openEditTask = (task: Task) => setModalTask(task);
-  const closeModal = () => setModalTask(undefined);
+  const openEditTask = (task: Task) => {
+    setModalTask(task);
+  };
 
-  if (isLoading) {
-    return (
-      <div className="flex h-64 items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent"></div>
-        <span className="mr-3 text-slate-600 font-medium">در حال بارگذاری تسک‌ها...</span>
-      </div>
-    );
-  }
+  const closeModal = () => {
+    setModalTask(undefined);
+  };
 
   return (
     <main className="min-h-screen bg-[#f8fafc]" dir="rtl">
-      <div className="mx-auto max-w-8xl px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <div className="mx-auto max-w-8xl space-y-6 px-4 py-6 sm:px-6 lg:px-8">
         <div className="space-y-6 animate-in fade-in slide-in-from-top-4 duration-500">
           <StatsBar />
           <FilterBar />
         </div>
 
-        <div className="flex md:hidden items-center p-1 bg-slate-200/50 backdrop-blur-sm rounded-xl border border-slate-200">
+        <div className="flex items-center rounded-xl border border-slate-200 bg-slate-200/50 p-1 backdrop-blur-sm md:hidden">
           {COLUMNS.map((col) => (
             <button
               key={col.id}
               onClick={() => setActiveTab(col.id)}
               className={`
-                flex-1 flex items-center justify-center gap-2 py-2.5 text-sm font-bold rounded-lg transition-all duration-300
+                flex-1 rounded-lg px-3 py-2.5 text-sm font-bold transition-all duration-300
                 ${
                   activeTab === col.id
-                    ? "bg-white text-indigo-600 shadow-sm scale-[1.02]"
+                    ? "scale-[1.02] bg-white text-indigo-600 shadow-sm"
                     : "text-slate-500 hover:text-slate-700"
                 }
               `}
             >
-              <span>{col.icon}</span>
+              <span className="ml-2">{col.icon}</span>
               {col.title}
             </button>
           ))}
         </div>
 
-        <DndContext
-          sensors={sensors}
-          collisionDetection={closestCorners}
-          onDragStart={handleDragStart}
-          onDragOver={handleDragOver}
-          onDragEnd={handleDragEnd}
-        >
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6 h-full pb-10">
-            {COLUMNS.map((col) => {
-              const filteredTasks = selectFilteredTasks(store as any, col.id);
-
-              return (
-                <div
-                  key={col.id}
-                  className={`
-                    transition-all duration-300
-                    ${activeTab === col.id ? "block" : "hidden md:block"}
-                  `}
-                >
-                  <Column
-                    column={col}
-                    tasks={filteredTasks}
-                    onEditTask={openEditTask}
-                    onAddTask={openNewTask}
-                  />
-                </div>
-              );
-            })}
+        {normalizedTasks.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500">
+            هنوز تسکی ثبت نشده
           </div>
-
-          <DragOverlay
-            dropAnimation={{
-              duration: 250,
-              easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)",
-            }}
+        ) : (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCorners}
+            onDragStart={handleDragStart}
+            onDragOver={handleDragOver}
+            onDragEnd={handleDragEnd}
           >
-            {activeTask ? (
-              <div
-                className="opacity-90 rotate-3 scale-105 shadow-2xl cursor-grabbing"
-                dir="rtl"
-              >
-                <TaskCard task={activeTask} onEdit={() => {}} />
-              </div>
-            ) : null}
-          </DragOverlay>
-        </DndContext>
+            <div className="grid grid-cols-1 gap-6 pb-10 md:grid-cols-3">
+              {COLUMNS.map((col) => {
+                const filteredTasks = getTasksByColumn(col.id);
+
+                return (
+                  <div
+                    key={col.id}
+                    className={`
+                      transition-all duration-300
+                      ${activeTab === col.id ? "block" : "hidden md:block"}
+                    `}
+                  >
+                    <Column
+                      column={col}
+                      tasks={filteredTasks}
+                      onEditTask={openEditTask}
+                      onAddTask={openNewTask}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+
+            <DragOverlay
+              dropAnimation={{
+                duration: 250,
+                easing: "cubic-bezier(0.18, 0.67, 0.6, 1.22)",
+              }}
+            >
+              {activeTask ? (
+                <div
+                  className="cursor-grabbing rotate-3 scale-105 opacity-90 shadow-2xl"
+                  dir="rtl"
+                >
+                  <TaskCard task={activeTask} onEdit={() => {}} />
+                </div>
+              ) : null}
+            </DragOverlay>
+          </DndContext>
+        )}
       </div>
 
       {modalTask !== undefined && (

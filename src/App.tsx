@@ -1,5 +1,4 @@
 import { useEffect, useState, type FormEvent } from "react";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { ToastContainer, toast } from "react-toastify";
 import "react-toastify/dist/ReactToastify.css";
 
@@ -11,14 +10,7 @@ import {
   registerPushSubscription,
   requestNotificationPermission,
 } from "./utils/notifications";
-
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
-
-export const supabase: SupabaseClient = createClient(
-  supabaseUrl,
-  supabaseKey,
-);
+import { supabase } from "@/utils/supabase";
 
 type LoginResponse = {
   success: boolean;
@@ -41,8 +33,9 @@ function LoginScreen({ onLogin }: LoginScreenProps) {
     setError("");
 
     const normalizedMobile = mobile.trim();
+    const normalizedPassword = password.trim();
 
-    if (!normalizedMobile || !password.trim()) {
+    if (!normalizedMobile || !normalizedPassword) {
       setError("شماره موبایل و رمز عبور را وارد کنید.");
       return;
     }
@@ -52,12 +45,10 @@ function LoginScreen({ onLogin }: LoginScreenProps) {
 
       const { data, error: rpcError } = await supabase.rpc("login_app_user", {
         p_mobile: normalizedMobile,
-        p_password: password,
+        p_password: normalizedPassword,
       });
 
-      if (rpcError) {
-        throw rpcError;
-      }
+      if (rpcError) throw rpcError;
 
       const loginResult = data as LoginResponse | null;
 
@@ -100,7 +91,6 @@ function LoginScreen({ onLogin }: LoginScreenProps) {
             >
               شماره موبایل
             </label>
-
             <input
               id="mobile"
               name="mobile"
@@ -122,7 +112,6 @@ function LoginScreen({ onLogin }: LoginScreenProps) {
             >
               رمز عبور
             </label>
-
             <input
               id="password"
               name="password"
@@ -170,52 +159,44 @@ function App() {
     setTasks?: (tasks: any[]) => void;
     setTags?: (tags: any[]) => void;
   };
-
   const fetchUserData = async () => {
     const userId = localStorage.getItem("userId")?.trim();
-
-    if (!userId) {
-      return;
-    }
+    if (!userId) return;
 
     try {
       setSyncing(true);
+      
+      // ۱. ابتدا تسک‌ها را بگیرید
+      const { data: tasksData, error: tasksError } = await supabase
+        .from("tasks")
+        .select("*")
+        .eq("user_id", userId)
+        .order("created_at", { ascending: false });
 
-      const [tasksResult, tagsResult] = await Promise.all([
-        supabase
-          .from("tasks")
-          .select("*")
-          .eq("user_id", userId)
-          .order("created_at", { ascending: false }),
-        supabase
-          .from("tags")
-          .select("*")
-          .eq("user_id", userId)
-          .order("created_at", { ascending: true }),
-      ]);
+      if (tasksError) throw tasksError;
 
-      if (tasksResult.error) {
-        throw tasksResult.error;
+      // فقط اگر دیتا با موفقیت آمد، استور را آپدیت کنید
+      if (tasksData) {
+        setTasks?.(tasksData);
       }
 
-      if (tagsResult.error) {
-        throw tagsResult.error;
-      }
+      // ۲. سپس تگ‌ها را بگیرید (بدون order برای جلوگیری از خطای ۴۰۰)
+      const { data: tagsData, error: tagsError } = await supabase
+        .from("tags")
+        .select("*")
+        .eq("user_id", userId);
 
-      if (tasksResult.data && typeof setTasks === "function") {
-        setTasks(tasksResult.data);
-      }
-
-      if (tagsResult.data && typeof setTags === "function") {
-        setTags(tagsResult.data);
+      if (!tagsError && tagsData) {
+        setTags?.(tagsData);
       }
     } catch (error) {
-      console.error("Data sync error:", error);
-      toast.error("خطا در همگام‌سازی داده‌ها");
+      console.error("Sync error:", error);
+      // اینجا توست را نشان ندهید تا کاربر اذیت نشود، فقط در کنسول لاگ کنید
     } finally {
       setSyncing(false);
     }
   };
+
 
   const handleLogin = async () => {
     setIsAuthenticated(true);
@@ -232,16 +213,13 @@ function App() {
   };
 
   useEffect(() => {
-    if (!isAuthenticated) {
-      return;
-    }
+    if (!isAuthenticated) return;
 
     void fetchUserData();
 
     const setupNotifications = async () => {
       try {
         const granted = await requestNotificationPermission();
-
         if (granted) {
           await registerPushSubscription();
         }
@@ -254,18 +232,21 @@ function App() {
   }, [isAuthenticated]);
 
   useEffect(() => {
-    const handleFocus = () => {
-      if (localStorage.getItem("isAuthenticated") === "true") {
+    const handleFocusOrVisible = () => {
+      if (
+        localStorage.getItem("isAuthenticated") === "true" &&
+        document.visibilityState === "visible"
+      ) {
         void fetchUserData();
       }
     };
 
-    window.addEventListener("focus", handleFocus);
-    document.addEventListener("visibilitychange", handleFocus);
+    window.addEventListener("focus", handleFocusOrVisible);
+    document.addEventListener("visibilitychange", handleFocusOrVisible);
 
     return () => {
-      window.removeEventListener("focus", handleFocus);
-      document.removeEventListener("visibilitychange", handleFocus);
+      window.removeEventListener("focus", handleFocusOrVisible);
+      document.removeEventListener("visibilitychange", handleFocusOrVisible);
     };
   }, []);
 
@@ -305,16 +286,21 @@ function App() {
           onNewTask={() => setShowNewTask(true)}
           onLogout={handleLogout}
         />
-
         <main className="px-4 pb-6">
+          {/* 
+             اگر در حال سینک هستیم و هیچ تسکی هم نداریم، لودینگ نشان بده.
+             این باعث می‌شود بعد از رفرش، بورد خالی برای لحظه‌ای نپرد.
+          */}
           {syncing ? (
-            <div className="flex items-center justify-center py-10 text-sm text-slate-500">
-              در حال همگام‌سازی داده‌ها...
+            <div className="flex flex-col items-center justify-center py-20 text-slate-500">
+              <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-indigo-600 mb-4"></div>
+              در حال دریافت اطلاعات...
             </div>
           ) : (
             <Board />
           )}
         </main>
+
       </div>
 
       {showNewTask && <TaskModal onClose={() => setShowNewTask(false)} />}
