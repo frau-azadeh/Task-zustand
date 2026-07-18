@@ -108,7 +108,7 @@ interface TitleInputProps {
   title: string;
   onChange: (value: string) => void;
   error?: string;
-titleRef: React.RefObject<HTMLInputElement>;
+  titleRef: React.RefObject<HTMLInputElement>;
 }
 
 const TitleInput: React.FC<TitleInputProps> = ({ title, onChange, error, titleRef }) => (
@@ -157,9 +157,8 @@ interface AttachmentSectionProps {
   onUpload: (event: React.ChangeEvent<HTMLInputElement>) => void;
   onRemove: (id: string) => void;
   onDownload: (file: AttachmentItem) => void;
-fileInputRef: React.RefObject<HTMLInputElement>;
+  fileInputRef: React.RefObject<HTMLInputElement>;
 }
-
 
 const AttachmentSection: React.FC<AttachmentSectionProps> = ({
   attachments,
