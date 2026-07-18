@@ -15,70 +15,95 @@ const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
 const supabase: SupabaseClient = createClient(supabaseUrl, supabaseKey);
 
-const STATIC_USER = {
-  mobile: "09122764435",
-  password: "FrauAzadeh",
-};
-
+// --- بخش لاگین جدید با اتصال به دیتابیس ---
 function LoginScreen({ onLogin }: { onLogin: () => void }) {
   const [mobile, setMobile] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [loading, setLoading] = useState(false);
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
 
-    if (
-      mobile.trim() === STATIC_USER.mobile &&
-      password === STATIC_USER.password
-    ) {
-      localStorage.setItem("isAuthenticated", "true");
-      localStorage.setItem("userMobile", mobile);
-      onLogin();
+    if (!mobile.trim() || !password.trim()) {
+      setError("شماره موبایل و رمز عبور را وارد کنید.");
       return;
     }
 
-    setError("شماره موبایل یا رمز عبور اشتباه است.");
+    try {
+      setLoading(true);
+      // فراخوانی تابع RPC که در تصویر قبل خطا می‌داد (مطمئن شو pgcrypto را فعال کرده‌ای)
+      const { data, error: rpcError } = await supabase.rpc("login_app_user", {
+        p_mobile: mobile.trim(),
+        p_password: password,
+      });
+
+      if (rpcError) throw rpcError;
+
+      const user = Array.isArray(data) ? data[0] : null;
+
+      if (!user) {
+        setError("شماره موبایل یا رمز عبور اشتباه است.");
+        return;
+      }
+
+      // ذخیره اطلاعات کاربر برای استفاده در کل اپلیکیشن
+      localStorage.setItem("isAuthenticated", "true");
+      localStorage.setItem("userId", user.id);
+      localStorage.setItem("userMobile", user.mobile);
+      
+      onLogin();
+    } catch (err) {
+      console.error("Login error:", err);
+      setError("خطا در برقراری ارتباط با سرور.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-surface-100 via-surface-50 to-indigo-50/30 px-4">
-      <div className="w-full max-w-md rounded-2xl bg-white shadow-lg p-6 relative z-10">
-        <h1 className="text-2xl font-bold text-center mb-6">ورود</h1>
+      <div className="w-full max-w-md rounded-2xl bg-white shadow-lg p-6 relative z-10 border border-slate-100">
+        <h1 className="text-2xl font-bold text-center mb-6 text-slate-800">ورود به حامی‌تسک</h1>
 
         <form onSubmit={handleLogin} className="space-y-4">
           <div>
-            <label className="block text-sm mb-1">شماره موبایل</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1">شماره موبایل</label>
             <input
               type="text"
+              dir="ltr"
               value={mobile}
               onChange={(e) => setMobile(e.target.value)}
-              placeholder="09122764435"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500"
+              placeholder="0912xxxxxxx"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
             />
           </div>
 
           <div>
-            <label className="block text-sm mb-1">رمز عبور</label>
+            <label className="block text-sm font-medium text-slate-700 mb-1">رمز عبور</label>
             <input
               type="password"
+              dir="ltr"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="رمز عبور"
-              className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500"
+              placeholder="••••••••"
+              className="w-full rounded-lg border border-slate-300 px-3 py-2 outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-all"
             />
           </div>
 
           {error && (
-            <div className="text-red-500 text-sm text-center">{error}</div>
+            <div className="bg-red-50 border border-red-100 text-red-600 text-sm p-3 rounded-lg text-center">
+              {error}
+            </div>
           )}
 
           <button
             type="submit"
-            className="w-full rounded-lg bg-blue-600 text-white py-2 font-medium hover:bg-blue-700 transition"
+            disabled={loading}
+            className="w-full rounded-lg bg-blue-600 text-white py-2.5 font-bold hover:bg-blue-700 transition shadow-md shadow-blue-200 disabled:opacity-50"
           >
-            ورود
+            {loading ? "در حال بررسی..." : "ورود به سیستم"}
           </button>
         </form>
       </div>
@@ -92,41 +117,33 @@ function App() {
     localStorage.getItem("isAuthenticated") === "true",
   );
 
+  // تابع خروج (می‌توانی به Header پاس بدهی)
+  const handleLogout = () => {
+    localStorage.clear();
+    setIsAuthenticated(false);
+    window.location.reload(); // برای پاکسازی کامل استیت‌ها
+  };
+
   useEffect(() => {
     if (!isAuthenticated) return;
 
-    const checkSupabase = async () => {
+    const setupApp = async () => {
       try {
-        const { error } = await supabase.from("tasks").select("*").limit(1);
-
+        // تست اتصال و دسترسی
+        const { error } = await supabase.from("tasks").select("id").limit(1);
         if (error) throw error;
-      } catch (err) {
-        console.error("Supabase connection error:", err);
-        toast.error(
-          `خطا در اتصال به Supabase: ${
-            err instanceof Error ? err.message : "خطای ناشناخته"
-          }`,
-        );
-      }
-    };
 
-    const setupNotifications = async () => {
-      try {
+        // تنظیم نوتیفیکیشن
         const granted = await requestNotificationPermission();
-
-        if (!granted) {
-          toast.info("مجوز نوتیفیکیشن داده نشد");
-          return;
+        if (granted) {
+          await registerPushSubscription();
         }
-
-        await registerPushSubscription();
       } catch (err) {
-        console.error("Notification setup error:", err);
+        console.error("Init error:", err);
       }
     };
 
-    void checkSupabase();
-    void setupNotifications();
+    void setupApp();
   }, [isAuthenticated]);
 
   if (!isAuthenticated) {
@@ -138,23 +155,22 @@ function App() {
       <ToastContainer
         position="top-center"
         autoClose={3000}
-        hideProgressBar={false}
-        newestOnTop
-        closeOnClick
-        pauseOnHover
-        draggable
         rtl
         theme="colored"
       />
 
+      {/* دکوراسیون پس‌زمینه */}
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
         <div className="absolute -top-40 -right-40 w-96 h-96 rounded-full bg-brand-200/20 blur-3xl" />
         <div className="absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-purple-200/20 blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-100/10 blur-3xl" />
       </div>
 
       <div className="relative">
-        <Header onNewTask={() => setShowNewTask(true)} />
+        {/* هدر با قابلیت خروج */}
+        <Header 
+          onNewTask={() => setShowNewTask(true)} 
+          onLogout={handleLogout} 
+        />
 
         <main className="px-4 pb-6">
           <Board />
