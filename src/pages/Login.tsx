@@ -2,7 +2,7 @@ import { useState } from "react";
 
 const STATIC_USER = {
   mobile: "09122764435",
-  password: "FrauAzadeh",
+  password_hash: "FrauAzadeh",
 };
 
 export default function Login() {
@@ -16,7 +16,7 @@ export default function Login() {
 
     if (
       mobile.trim() === STATIC_USER.mobile &&
-      password === STATIC_USER.password
+      password === STATIC_USER.password_hash
     ) {
       localStorage.setItem("isAuthenticated", "true");
       localStorage.setItem("userMobile", mobile);
