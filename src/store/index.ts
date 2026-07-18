@@ -14,17 +14,13 @@ export const useStore = create<AppState>()(
   persist(
     (set, get) => ({
       tasks: [],
-
       tags: [],
-
       filter: DEFAULT_FILTER,
-
       activeTaskId: null,
 
       // =======================
       // TASK
       // =======================
-
       setTasks: (tasks) => {
         set({ tasks });
       },
@@ -103,7 +99,6 @@ export const useStore = create<AppState>()(
         if (oldIndex === -1 || newIndex === -1) return;
 
         const moved = [...list];
-
         const [item] = moved.splice(oldIndex, 1);
         moved.splice(newIndex, 0, item);
 
@@ -123,7 +118,6 @@ export const useStore = create<AppState>()(
       // =======================
       // TAG
       // =======================
-
       addTag: (tag) => {
         const newTag: Tag = {
           ...tag,
@@ -136,7 +130,6 @@ export const useStore = create<AppState>()(
         }));
       },
 
-      // ذخیره ترتیب Drag & Drop تگ ها
       updateTagsOrder: (tags) => {
         set({
           tags: tags.map((t, index) => ({
@@ -159,12 +152,11 @@ export const useStore = create<AppState>()(
       // =======================
       // FILTER
       // =======================
-
-      setFilter: (filter) => {
+      setFilter: (filterUpdates) => {
         set((state) => ({
           filter: {
-            ...state.filter,
-            ...filter,
+            ...(state.filter || DEFAULT_FILTER),
+            ...filterUpdates,
           },
         }));
       },
@@ -181,76 +173,98 @@ export const useStore = create<AppState>()(
         });
       },
     }),
-
     {
       name: "taskmaster-storage",
       version: 2,
+      // اطمینان از اینکه مقدار فیلتر خالی لود نشود
+      merge: (persistedState: any, currentState) => {
+        return {
+          ...currentState,
+          ...persistedState,
+          filter: persistedState?.filter || DEFAULT_FILTER,
+        };
+      },
     },
   ),
 );
 
+// اصلاح و بهینه‌سازی منطق فیلترها در سلکتور
 export const selectFilteredTasks = (
   state: AppState,
   columnId: ColumnId,
 ): Task[] => {
   const { tasks, filter } = state;
+  
+  // لایه دفاعی برای جلوگیری از ارور در صورت لود نشدن درست فیلترها
+  const activeFilter = filter || DEFAULT_FILTER;
 
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
   return tasks
     .filter((task) => {
+      // ۱. بررسی ستون
       if (task.columnId !== columnId) return false;
 
-      if (filter.search) {
-        const q = filter.search.toLowerCase();
-
-        if (
-          !task.title.toLowerCase().includes(q) &&
-          !task.description.toLowerCase().includes(q)
-        )
-          return false;
+      // ۲. فیلتر جستجو (عنوان و توضیحات)
+      if (activeFilter.search && activeFilter.search.trim() !== "") {
+        const q = activeFilter.search.toLowerCase().trim();
+        const titleMatch = task.title?.toLowerCase().includes(q) || false;
+        const descMatch = task.description?.toLowerCase().includes(q) || false;
+        if (!titleMatch && !descMatch) return false;
       }
 
+      // ۳. فیلتر اولویت
       if (
-        filter.priorities.length &&
-        !filter.priorities.includes(task.priority)
-      )
+        activeFilter.priorities &&
+        activeFilter.priorities.length > 0 &&
+        !activeFilter.priorities.includes(task.priority)
+      ) {
         return false;
+      }
 
+      // ۴. فیلتر برچسب‌ها
       if (
-        filter.tags.length &&
-        !filter.tags.some((id) => task.tags.includes(id))
-      )
-        return false;
+        activeFilter.tags &&
+        activeFilter.tags.length > 0
+      ) {
+        // اگر تسک هیچ تگی نداشت یا تگ‌های تسک شامل هیچ‌کدام از فیلترها نبود
+        if (!task.tags || !task.tags.some((id) => activeFilter.tags.includes(id))) {
+          return false;
+        }
+      }
 
-      if (filter.dueDateRange !== "all" && task.dueDate) {
+      // ۵. فیلتر تاریخ تحویل (Due Date)
+      if (activeFilter.dueDateRange && activeFilter.dueDateRange !== "all") {
+        if (!task.dueDate) {
+          return false; // اگر فیلتر تاریخ فعال باشد ولی تسک تاریخ تحویل نداشته باشد
+        }
+
         const due = new Date(task.dueDate);
         due.setHours(0, 0, 0, 0);
 
-        const diff = Math.floor((due.getTime() - today.getTime()) / 86400000);
+        // محاسبه مابه‌تفاوت به روز
+        const diffTime = due.getTime() - today.getTime();
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
 
-        if (filter.dueDateRange === "today" && diff !== 0) return false;
-        if (filter.dueDateRange === "week" && (diff < 0 || diff > 7))
+        if (activeFilter.dueDateRange === "today" && diffDays !== 0) {
           return false;
-        if (filter.dueDateRange === "overdue" && diff >= 0) return false;
-      } else if (filter.dueDateRange !== "all" && !task.dueDate) return false;
+        }
+        if (activeFilter.dueDateRange === "week" && (diffDays < 0 || diffDays > 7)) {
+          return false;
+        }
+        if (activeFilter.dueDateRange === "overdue" && diffDays >= 0) {
+          return false;
+        }
+      }
 
       return true;
     })
     .sort((a, b) => a.order - b.order);
 };
 
-export const PRIORITY_CONFIG: Record<
-  Priority,
-  {
-    label: string;
-    color: string;
-    bg: string;
-    border: string;
-    dot: string;
-  }
-> = {
+export const PRIORITY_CONFIG = {
+  // کدهای قبلی دست‌نخورده باقی می‌مانند...
   low: {
     label: "کم",
     color: "text-slate-500",

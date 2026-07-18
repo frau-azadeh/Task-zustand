@@ -1,13 +1,5 @@
 import React, { useMemo, useState } from "react";
-import {
-  Search,
-  Filter,
-  X,
-  ChevronDown,
-  Calendar,
-  Hash,
-  Flag,
-} from "lucide-react";
+import { Search, Filter, X, ChevronDown, Calendar, Hash, Flag } from "lucide-react";
 import { useStore, PRIORITY_CONFIG } from "../../store";
 import { Priority } from "../../types";
 
@@ -19,45 +11,53 @@ export const FilterBar: React.FC = () => {
 
   const [open, setOpen] = useState(false);
 
+  const safeFilter = filter ?? {
+    search: "",
+    priorities: [],
+    tags: [],
+    dueDateRange: "all",
+  };
+
+  const safeTags = Array.isArray(tags) ? tags : [];
+
   const hasActiveFilters = useMemo(() => {
     return (
-      (filter?.priorities?.length ?? 0) > 0 ||
-      (filter?.tags?.length ?? 0) > 0 ||
-      (filter?.dueDateRange ?? "all") !== "all" ||
-      (filter?.search ?? "") !== ""
+      safeFilter.priorities.length > 0 ||
+      safeFilter.tags.length > 0 ||
+      safeFilter.dueDateRange !== "all" ||
+      safeFilter.search.trim() !== ""
     );
-  }, [filter]);
+  }, [safeFilter]);
 
   const activeCount = useMemo(() => {
     return (
-      (filter?.priorities?.length ?? 0) +
-      (filter?.tags?.length ?? 0) +
-      ((filter?.dueDateRange ?? "all") !== "all" ? 1 : 0)
+      safeFilter.priorities.length +
+      safeFilter.tags.length +
+      (safeFilter.dueDateRange !== "all" ? 1 : 0) +
+      (safeFilter.search.trim() !== "" ? 1 : 0)
     );
-  }, [filter]);
+  }, [safeFilter]);
 
   const togglePriority = (p: Priority) => {
-    const current = filter?.priorities ?? [];
-    const next = current.includes(p)
-      ? current.filter((x) => x !== p)
-      : [...current, p];
+    const next = safeFilter.priorities.includes(p)
+      ? safeFilter.priorities.filter((x) => x !== p)
+      : [...safeFilter.priorities, p];
 
     setFilter({ priorities: next });
   };
 
   const toggleTag = (id: string) => {
-    const current = filter?.tags ?? [];
-    const next = current.includes(id)
-      ? current.filter((x) => x !== id)
-      : [...current, id];
+    const next = safeFilter.tags.includes(id)
+      ? safeFilter.tags.filter((x) => x !== id)
+      : [...safeFilter.tags, id];
 
     setFilter({ tags: next });
   };
 
   return (
     <div
-      className="rounded-2xl border border-slate-200/60 bg-white/70 p-2 shadow-sm backdrop-blur-xl transition-all duration-300 sm:p-3"
       dir="rtl"
+      className="rounded-2xl border border-slate-200/60 bg-white/70 p-2 shadow-sm backdrop-blur-xl transition-all duration-300 sm:p-3"
     >
       <div className="flex flex-col items-stretch gap-3 sm:flex-row sm:items-center">
         <div className="group relative flex-1">
@@ -65,15 +65,18 @@ export const FilterBar: React.FC = () => {
             size={18}
             className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 transition-colors group-focus-within:text-indigo-500"
           />
+
           <input
             type="text"
             placeholder="جستجوی وظایف..."
-            value={filter?.search ?? ""}
+            value={safeFilter.search}
             onChange={(e) => setFilter({ search: e.target.value })}
             className="h-11 w-full rounded-xl border-none bg-slate-100/50 pr-10 pl-10 text-sm font-medium transition-all focus:ring-2 focus:ring-indigo-500/20"
           />
-          {(filter?.search ?? "") && (
+
+          {safeFilter.search && (
             <button
+              type="button"
               onClick={() => setFilter({ search: "" })}
               className="absolute left-2 top-1/2 -translate-y-1/2 p-1.5 text-slate-400 transition-colors hover:text-rose-500"
             >
@@ -84,20 +87,18 @@ export const FilterBar: React.FC = () => {
 
         <div className="flex items-center gap-2">
           <button
-            onClick={() => setOpen(!open)}
-            className={`
-              flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold transition-all sm:flex-none
-              ${
-                open || hasActiveFilters
-                  ? "border-indigo-600 bg-indigo-600 text-white shadow-md shadow-indigo-200"
-                  : "border-slate-200 bg-white text-slate-600 shadow-sm hover:border-indigo-300 hover:text-indigo-600"
-              }
-            `}
+            type="button"
+            onClick={() => setOpen((prev) => !prev)}
+            className={`flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border px-4 text-sm font-bold transition-all sm:flex-none ${
+              open || hasActiveFilters
+                ? "border-indigo-600 bg-indigo-600 text-white shadow-md shadow-indigo-200"
+                : "border-slate-200 bg-white text-slate-600 shadow-sm hover:border-indigo-300 hover:text-indigo-600"
+            }`}
           >
             <Filter size={16} />
             فیلترها
             {hasActiveFilters && (
-              <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white/20 px-1 text-[10px] text-white animate-in zoom-in">
+              <span className="flex h-5 min-w-[20px] items-center justify-center rounded-full bg-white/20 px-1 text-[10px] text-white">
                 {activeCount}
               </span>
             )}
@@ -109,6 +110,7 @@ export const FilterBar: React.FC = () => {
 
           {hasActiveFilters && (
             <button
+              type="button"
               onClick={clearFilter}
               className="flex h-11 items-center justify-center gap-1.5 rounded-xl border border-rose-100 bg-rose-50/50 px-4 text-sm font-bold text-rose-600 transition-all hover:bg-rose-100 active:scale-95"
             >
@@ -120,7 +122,7 @@ export const FilterBar: React.FC = () => {
       </div>
 
       {open && (
-        <div className="mt-4 animate-in slide-in-from-top-2 border-t border-slate-100 pt-4 duration-300 ease-out">
+        <div className="mt-4 border-t border-slate-100 pt-4">
           <div className="grid grid-cols-1 gap-8 md:grid-cols-3">
             <div className="space-y-3">
               <div className="flex items-center gap-2 text-slate-500">
@@ -129,23 +131,22 @@ export const FilterBar: React.FC = () => {
                   اولویت‌بندی
                 </span>
               </div>
+
               <div className="flex flex-wrap gap-2">
                 {(["urgent", "high", "medium", "low"] as Priority[]).map((p) => {
                   const conf = PRIORITY_CONFIG[p];
-                  const active = (filter?.priorities ?? []).includes(p);
+                  const active = safeFilter.priorities.includes(p);
 
                   return (
                     <button
                       key={p}
+                      type="button"
                       onClick={() => togglePriority(p)}
-                      className={`
-                        flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all
-                        ${
-                          active
-                            ? `${conf.bg} ${conf.color} ${conf.border} ring-2 ring-indigo-500/10`
-                            : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50"
-                        }
-                      `}
+                      className={`flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-bold transition-all ${
+                        active
+                          ? `${conf.bg} ${conf.color} ${conf.border} ring-2 ring-indigo-500/10`
+                          : "border-slate-200 bg-white text-slate-500 hover:border-slate-300 hover:bg-slate-50"
+                      }`}
                     >
                       <span className={`h-2 w-2 rounded-full ${conf.dot}`} />
                       {conf.label}
@@ -162,21 +163,23 @@ export const FilterBar: React.FC = () => {
                   برچسب‌ها
                 </span>
               </div>
+
               <div className="flex flex-wrap gap-2">
-                {tags.map((tag) => {
-                  const active = (filter?.tags ?? []).includes(tag.id);
+                {safeTags.map((tag) => {
+                  const active = safeFilter.tags.includes(tag.id);
 
                   return (
                     <button
                       key={tag.id}
+                      type="button"
                       onClick={() => toggleTag(tag.id)}
                       className="rounded-lg border px-3 py-1.5 text-xs font-bold transition-all"
                       style={
                         active
                           ? {
-                              backgroundColor: tag.color + "15",
+                              backgroundColor: `${tag.color}15`,
                               color: tag.color,
-                              borderColor: tag.color + "40",
+                              borderColor: `${tag.color}40`,
                               boxShadow: `0 0 0 2px ${tag.color}10`,
                             }
                           : {
@@ -190,7 +193,8 @@ export const FilterBar: React.FC = () => {
                     </button>
                   );
                 })}
-                {tags.length === 0 && (
+
+                {safeTags.length === 0 && (
                   <span className="text-[10px] italic text-slate-400">
                     تگی تعریف نشده است
                   </span>
@@ -205,6 +209,7 @@ export const FilterBar: React.FC = () => {
                   زمان‌بندی
                 </span>
               </div>
+
               <div className="flex flex-wrap gap-2">
                 {[
                   { value: "all", label: "همه زمان‌ها" },
@@ -214,9 +219,14 @@ export const FilterBar: React.FC = () => {
                 ].map((opt) => (
                   <button
                     key={opt.value}
-                    onClick={() => setFilter({ dueDateRange: opt.value as any })}
+                    type="button"
+                    onClick={() =>
+                      setFilter({
+                        dueDateRange: opt.value as "all" | "today" | "week" | "overdue",
+                      })
+                    }
                     className={`rounded-lg border px-3 py-1.5 text-xs font-bold transition-all ${
-                      (filter?.dueDateRange ?? "all") === opt.value
+                      safeFilter.dueDateRange === opt.value
                         ? "border-indigo-200 bg-indigo-50 text-indigo-700 ring-2 ring-indigo-500/10"
                         : "border-slate-200 bg-white text-slate-500 hover:border-indigo-300"
                     }`}

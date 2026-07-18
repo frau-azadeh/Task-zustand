@@ -13,7 +13,8 @@ import {
 } from "@dnd-kit/core";
 
 import { Task, ColumnId } from "../../types";
-import { useStore, COLUMNS } from "../../store";
+// اضافه کردن سلکتور فیلتر به ایمپورت‌ها
+import { useStore, COLUMNS, selectFilteredTasks } from "../../store";
 import { Column } from "../Column/Column";
 import { TaskCard } from "../Card/TaskCard";
 import { TaskModal } from "../Modal/TaskModal";
@@ -21,7 +22,9 @@ import { FilterBar } from "../Filter/FilterBar";
 import { StatsBar } from "../UI/StatsBar";
 
 export const Board: React.FC = () => {
+  // ۱. خواندن تسک‌ها و فیلتر جاری از استور جهت واکنش نشان دادن به تغییرات فیلتر
   const tasks = useStore((state) => state.tasks);
+  const filter = useStore((state) => state.filter);
   const moveTask = useStore((state) => state.moveTask);
   const reorderTasks = useStore((state) => state.reorderTasks);
 
@@ -38,16 +41,11 @@ export const Board: React.FC = () => {
   );
 
   /**
-   * این بخش برای حل مشکل نمایش بعد از رفرش است.
-   *
-   * اگر داده از Supabase با column_id آمده باشد،
-   * یا columnId نداشته باشد،
-   * اینجا آن را به فرم قابل استفاده در Board تبدیل می‌کنیم.
+   * همگام‌سازی و نرمال‌سازی تسک‌ها (مخصوصاً پس از رفرش یا دریافت از Supabase)
    */
   const normalizedTasks = useMemo(() => {
     return tasks.map((task) => {
       const rawTask = task as any;
-
       return {
         ...task,
         columnId:
@@ -59,13 +57,64 @@ export const Board: React.FC = () => {
     });
   }, [tasks]);
 
+  // ۲. اعمال سلکتور فیلتر روی تسک‌های نرمال‌سازی شده
+  const filteredTasksList = useMemo(() => {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    return normalizedTasks.filter((task) => {
+      // فیلتر جستجو
+      if (filter.search && filter.search.trim() !== "") {
+        const q = filter.search.toLowerCase().trim();
+        const titleMatch = task.title?.toLowerCase().includes(q) || false;
+        const descMatch = task.description?.toLowerCase().includes(q) || false;
+        if (!titleMatch && !descMatch) return false;
+      }
+
+      // فیلتر اولویت
+      if (
+        filter.priorities &&
+        filter.priorities.length > 0 &&
+        !filter.priorities.includes(task.priority)
+      ) {
+        return false;
+      }
+
+      // فیلتر برچسب‌ها
+      if (filter.tags && filter.tags.length > 0) {
+        if (!task.tags || !task.tags.some((id) => filter.tags.includes(id))) {
+          return false;
+        }
+      }
+
+      // فیلتر تاریخ تحویل
+      if (filter.dueDateRange && filter.dueDateRange !== "all") {
+        if (!task.dueDate) return false;
+
+        const due = new Date(task.dueDate);
+        due.setHours(0, 0, 0, 0);
+
+        const diffTime = due.getTime() - today.getTime();
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+
+        if (filter.dueDateRange === "today" && diffDays !== 0) return false;
+        if (filter.dueDateRange === "week" && (diffDays < 0 || diffDays > 7)) return false;
+        if (filter.dueDateRange === "overdue" && diffDays >= 0) return false;
+      }
+
+      return true;
+    });
+  }, [normalizedTasks, filter]);
+
+  // جدا کردن تسک‌های فیلتر شده بر اساس ستون‌ها
   const getTasksByColumn = (columnId: ColumnId) => {
-    return normalizedTasks.filter((task) => task.columnId === columnId);
+    return filteredTasksList
+      .filter((task) => task.columnId === columnId)
+      .sort((a, b) => a.order - b.order);
   };
 
   const handleDragStart = (event: DragStartEvent) => {
     const task = normalizedTasks.find((t) => t.id === String(event.active.id));
-
     if (task) {
       setActiveTask(task);
     }
@@ -73,24 +122,20 @@ export const Board: React.FC = () => {
 
   const handleDragOver = (event: DragOverEvent) => {
     const { active, over } = event;
-
     if (!over || active.id === over.id) return;
 
     const activeTaskItem = normalizedTasks.find(
       (t) => t.id === String(active.id),
     );
-
     if (!activeTaskItem) return;
 
     const overColumn = COLUMNS.find((c) => c.id === over.id);
-
     if (overColumn && activeTaskItem.columnId !== overColumn.id) {
       moveTask(String(active.id), overColumn.id);
       return;
     }
 
     const overTask = normalizedTasks.find((t) => t.id === String(over.id));
-
     if (overTask && activeTaskItem.columnId !== overTask.columnId) {
       moveTask(String(active.id), overTask.columnId);
     }
@@ -98,15 +143,12 @@ export const Board: React.FC = () => {
 
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
-
     setActiveTask(null);
-
     if (!over || active.id === over.id) return;
 
     const activeTaskItem = normalizedTasks.find(
       (t) => t.id === String(active.id),
     );
-
     const overTask = normalizedTasks.find((t) => t.id === String(over.id));
 
     if (
@@ -163,6 +205,10 @@ export const Board: React.FC = () => {
           ))}
         </div>
 
+        {/* 
+          حتی اگر فیلتر هیچ نتیجه‌ای نداشت، بورد را رندر می‌کنیم تا ستون‌های خالی دیده شوند. 
+          فقط زمانی پیام "هنوز تسکی ثبت نشده" را نشان می‌دهیم که کل تسک‌ها خالی باشد.
+        */}
         {normalizedTasks.length === 0 ? (
           <div className="rounded-xl border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500">
             هنوز تسکی ثبت نشده
@@ -177,6 +223,7 @@ export const Board: React.FC = () => {
           >
             <div className="grid grid-cols-1 gap-6 pb-10 md:grid-cols-3">
               {COLUMNS.map((col) => {
+                // دریافت تسک‌های فیلتر شده این ستون
                 const filteredTasks = getTasksByColumn(col.id);
 
                 return (
