@@ -29,18 +29,27 @@ export default function Login() {
         p_password: password,
       });
 
-      if (error) {
-        throw error;
-      }
+      if (error) throw error;
 
-      if (!data?.success) {
+      console.log("login rpc data:", data);
+
+      // استخراج مقدار پاسخ؛ در صورتی که دیتای خروجی آرایه باشد آن را به صورت آبجکت برمی‌داریم
+      const responseData = Array.isArray(data) ? data[0] : data;
+
+      if (!responseData?.success || !responseData?.user_id) {
         setError("شماره موبایل یا رمز عبور اشتباه است.");
         return;
       }
 
+      // تمیزکاری نهایی UUID دریافتی برای جلوگیری از هرگونه کاراکتر اضافی یا اسپیس
+      const cleanedUserId = String(responseData.user_id).trim();
+
+      // ذخیره‌سازی در LocalStorage برای همگام‌سازی بین دیوایس‌ها
       localStorage.setItem("isAuthenticated", "true");
-      localStorage.setItem("userId", data.user_id);
+      localStorage.setItem("userId", cleanedUserId);
       localStorage.setItem("userMobile", mobile.trim());
+
+      console.log("User successfully synced and verified with ID:", cleanedUserId);
 
       window.location.href = "/";
     } catch (err) {

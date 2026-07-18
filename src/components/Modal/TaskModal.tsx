@@ -100,14 +100,6 @@ const getErrorMessage = (error: unknown) => {
   return error instanceof Error ? error.message : "خطای ناشناخته رخ داده است";
 };
 
-const getStoredUserId = () => {
-  try {
-    return localStorage.getItem("userId");
-  } catch {
-    return null;
-  }
-};
-
 // ==========================================
 // SUB-COMPONENTS
 // ==========================================
@@ -939,65 +931,60 @@ export const TaskModal: React.FC<Props> = ({
     if (submittingRef.current) return;
     if (!validate()) return;
 
-    const userId = getStoredUserId();
+    // استخراج و تمیز کردن شناسه کاربری جهت جلوگیری از خطای Constraint بین دیوایس‌ها
+    const rawUserId = localStorage.getItem("userId");
+    const userId = rawUserId ? rawUserId.trim() : null;
+
     if (!userId) {
-      toast.error("شناسه کاربر یافت نشد. لطفاً دوباره وارد شوید.");
+      toast.error("خطا: شناسه کاربری یافت نشد. لطفاً دوباره وارد شوید.");
       return;
     }
 
     submittingRef.current = true;
     setIsSubmitting(true);
 
-    const completedItemsCount = form.checklist.filter(
-      (item) => item.done,
-    ).length;
-
-    const checklistItemsCount = form.checklist.length;
-
-    const isChecklistCompleted =
-      checklistItemsCount > 0 && completedItemsCount === checklistItemsCount;
-
-    const nextColumnId: ColumnId = isChecklistCompleted
-      ? doneColumnId
-      : form.columnId;
-
-    const payload = {
-      title: form.title.trim(),
-      description: form.description.trim(),
-      priority: form.priority,
-      column_id: nextColumnId,
-      due_date: form.dueDate ? form.dueDate.toISOString() : null,
-      project_link: form.projectLink.trim(),
-      checklist: form.checklist,
-      attachments: form.attachments,
-      tags: [...new Set(form.tags)],
-      user_id: userId,
-      updated_at: new Date().toISOString(),
-      reminder_enabled: form.reminderEnabled,
-      reminder_time: form.reminderTime,
-      reminder_sent_for: task?.reminderTime !== form.reminderTime ? null : task?.reminderSentFor,
-    };
-
     try {
-      const hasPersistentTaskId =
-        Boolean(task?.id) && !isTemporaryTaskId(task?.id);
+      const completedItemsCount = form.checklist.filter((item) => item.done).length;
+      const checklistItemsCount = form.checklist.length;
+      const isChecklistCompleted = checklistItemsCount > 0 && completedItemsCount === checklistItemsCount;
+
+      const nextColumnId: ColumnId = isChecklistCompleted ? doneColumnId : form.columnId;
+
+      const payload = {
+        title: form.title.trim(),
+        description: form.description.trim(),
+        priority: form.priority,
+        column_id: nextColumnId,
+        due_date: form.dueDate ? form.dueDate.toISOString() : null,
+        project_link: form.projectLink.trim(),
+        checklist: form.checklist,
+        attachments: form.attachments,
+        tags: [...new Set(form.tags)],
+        updated_at: new Date().toISOString(),
+        reminder_enabled: form.reminderEnabled,
+        reminder_time: form.reminderTime,
+        user_id: userId, // تضمین همگام‌سازی فیلد user_id
+        reminder_sent_for: task?.reminderTime !== form.reminderTime ? null : task?.reminderSentFor,
+      };
+
+      const hasPersistentTaskId = Boolean(task?.id) && !isTemporaryTaskId(task?.id);
 
       if (hasPersistentTaskId && task?.id) {
+        // به‌روزرسانی در دیتابیس
         const { data, error } = await supabase
           .from("tasks")
           .update(payload)
           .eq("id", task.id)
-          .eq("user_id", userId)
           .select()
           .single();
 
         if (error) throw error;
-        if (!data) throw new Error("اطلاعات وظیفه از سرور دریافت نشد.");
-
-        const updatedTask = mapDbTaskToTask(data);
-        updateTask(task.id, updatedTask);
-        toast.success("وظیفه با موفقیت ذخیره شد");
+        if (data) {
+          updateTask(task.id, mapDbTaskToTask(data));
+          toast.success("تغییرات با موفقیت ذخیره شد");
+        }
       } else {
+        // ایجاد وظیفه جدید در دیتابیس
         const { data, error } = await supabase
           .from("tasks")
           .insert([payload])
@@ -1005,22 +992,21 @@ export const TaskModal: React.FC<Props> = ({
           .single();
 
         if (error) throw error;
-        if (!data) throw new Error("وظیفه ایجاد شد اما اطلاعات آن دریافت نشد.");
-
-        const createdTask = mapDbTaskToTask(data);
-
-        if (task?.id && isTemporaryTaskId(task.id)) {
-          updateTask(task.id, createdTask);
-        } else {
-          addTask(createdTask);
+        if (data) {
+          const createdTask = mapDbTaskToTask(data);
+          if (task?.id && isTemporaryTaskId(task.id)) {
+            updateTask(task.id, createdTask);
+          } else {
+            addTask(createdTask);
+          }
+          toast.success("وظیفه جدید با موفقیت ایجاد شد");
         }
-
-        toast.success("وظیفه با موفقیت ایجاد شد");
       }
 
       onClose();
-    } catch (error: unknown) {
-      toast.error(`خطا در ذخیره‌سازی: ${getErrorMessage(error)}`);
+    } catch (error: any) {
+      console.error("Supabase Error:", error);
+      toast.error(`خطا در ذخیره‌سازی: ${error.message || "خطای ناشناخته"}`);
     } finally {
       submittingRef.current = false;
       setIsSubmitting(false);
@@ -1029,12 +1015,6 @@ export const TaskModal: React.FC<Props> = ({
 
   const handleDeleteTask = async () => {
     if (!task?.id || submittingRef.current) return;
-
-    const userId = getStoredUserId();
-    if (!userId) {
-      toast.error("شناسه کاربر یافت نشد. لطفاً دوباره وارد شوید.");
-      return;
-    }
 
     submittingRef.current = true;
     setIsSubmitting(true);
@@ -1047,12 +1027,7 @@ export const TaskModal: React.FC<Props> = ({
         return;
       }
 
-      const { error } = await supabase
-        .from("tasks")
-        .delete()
-        .eq("id", task.id)
-        .eq("user_id", userId);
-
+      const { error } = await supabase.from("tasks").delete().eq("id", task.id);
       if (error) throw error;
 
       deleteTask(task.id);
@@ -1347,6 +1322,7 @@ export const TaskModal: React.FC<Props> = ({
 
         {/* Scrollable Content */}
         <div className="px-6 py-5 space-y-6 overflow-y-auto flex-1 custom-scrollbar text-right">
+          
           <TitleInput
             title={form.title}
             onChange={(value) => setForm((prev) => ({ ...prev, title: value }))}
@@ -1427,8 +1403,10 @@ export const TaskModal: React.FC<Props> = ({
             onRemoveCheckItem={removeCheckItem}
             onUpdateItemDates={updateChecklistItem}
           />
+
         </div>
 
+        {/* Footer Actions */}
         <FooterActions
           task={task}
           isSubmitting={isSubmitting}
