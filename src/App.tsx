@@ -13,30 +13,17 @@ const supabase: SupabaseClient = createClient(supabaseUrl, supabaseKey);
 
 function App() {
   const [showNewTask, setShowNewTask] = useState(false);
-  const [connectionStatus, setConnectionStatus] = useState<
-    "loading" | "connected" | "error"
-  >("loading");
-  const [connectionMessage, setConnectionMessage] = useState("");
-  const [taskCount, setTaskCount] = useState<number | null>(null);
 
   useEffect(() => {
     const checkSupabase = async () => {
       try {
-        const { data, error } = await supabase.from("tasks").select("*");
+        const { error } = await supabase.from("tasks").select("*");
 
         if (error) {
           throw error;
         }
-
-        setTaskCount(data?.length ?? 0);
-        setConnectionStatus("connected");
-        setConnectionMessage("Supabase connected successfully.");
       } catch (err) {
         console.error("Supabase connection error:", err);
-        setConnectionStatus("error");
-        setConnectionMessage(
-          err instanceof Error ? err.message : "Unknown connection error",
-        );
 
         toast.error(
           `خطا در اتصال به Supabase: ${
