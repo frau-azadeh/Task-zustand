@@ -6,6 +6,7 @@ import "react-toastify/dist/ReactToastify.css";
 import { Header } from "./components/UI/Header";
 import { Board } from "./components/Board/Board";
 import { TaskModal } from "./components/Modal/TaskModal";
+import { useStore } from "./store";
 import {
   registerPushSubscription,
   requestNotificationPermission,
@@ -49,13 +50,10 @@ function LoginScreen({ onLogin }: LoginScreenProps) {
     try {
       setLoading(true);
 
-      const { data, error: rpcError } = await supabase.rpc(
-        "login_app_user",
-        {
-          p_mobile: normalizedMobile,
-          p_password: password,
-        },
-      );
+      const { data, error: rpcError } = await supabase.rpc("login_app_user", {
+        p_mobile: normalizedMobile,
+        p_password: password,
+      });
 
       if (rpcError) {
         throw rpcError;
@@ -68,11 +66,14 @@ function LoginScreen({ onLogin }: LoginScreenProps) {
         return;
       }
 
+      const cleanedUserId = String(loginResult.user_id).trim();
+
       localStorage.setItem("isAuthenticated", "true");
-      localStorage.setItem("userId", loginResult.user_id);
+      localStorage.setItem("userId", cleanedUserId);
       localStorage.setItem("userMobile", normalizedMobile);
 
       onLogin();
+      toast.success("با موفقیت وارد شدید");
     } catch (err) {
       console.error("Login error:", err);
       setError("خطا در برقراری ارتباط با سرور.");
@@ -88,7 +89,7 @@ function LoginScreen({ onLogin }: LoginScreenProps) {
     >
       <div className="relative z-10 w-full max-w-md rounded-2xl border border-slate-100 bg-white p-6 shadow-lg">
         <h1 className="mb-6 text-center text-2xl font-bold text-slate-800">
-         مدیریت تسک ها
+          مدیریت تسک ها
         </h1>
 
         <form onSubmit={handleLogin} className="space-y-4">
@@ -163,10 +164,62 @@ function App() {
   const [isAuthenticated, setIsAuthenticated] = useState(
     () => localStorage.getItem("isAuthenticated") === "true",
   );
+  const [syncing, setSyncing] = useState(false);
 
-  const handleLogin = () => {
+  const { setTasks, setTags } = useStore() as {
+    setTasks?: (tasks: any[]) => void;
+    setTags?: (tags: any[]) => void;
+  };
+
+  const fetchUserData = async () => {
+    const userId = localStorage.getItem("userId")?.trim();
+
+    if (!userId) {
+      return;
+    }
+
+    try {
+      setSyncing(true);
+
+      const [tasksResult, tagsResult] = await Promise.all([
+        supabase
+          .from("tasks")
+          .select("*")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("tags")
+          .select("*")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: true }),
+      ]);
+
+      if (tasksResult.error) {
+        throw tasksResult.error;
+      }
+
+      if (tagsResult.error) {
+        throw tagsResult.error;
+      }
+
+      if (tasksResult.data && typeof setTasks === "function") {
+        setTasks(tasksResult.data);
+      }
+
+      if (tagsResult.data && typeof setTags === "function") {
+        setTags(tagsResult.data);
+      }
+    } catch (error) {
+      console.error("Data sync error:", error);
+      toast.error("خطا در همگام‌سازی داده‌ها");
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const handleLogin = async () => {
     setIsAuthenticated(true);
-    toast.success("با موفقیت وارد شدید");
+    await fetchUserData();
   };
 
   const handleLogout = () => {
@@ -183,6 +236,8 @@ function App() {
       return;
     }
 
+    void fetchUserData();
+
     const setupNotifications = async () => {
       try {
         const granted = await requestNotificationPermission();
@@ -198,6 +253,22 @@ function App() {
     void setupNotifications();
   }, [isAuthenticated]);
 
+  useEffect(() => {
+    const handleFocus = () => {
+      if (localStorage.getItem("isAuthenticated") === "true") {
+        void fetchUserData();
+      }
+    };
+
+    window.addEventListener("focus", handleFocus);
+    document.addEventListener("visibilitychange", handleFocus);
+
+    return () => {
+      window.removeEventListener("focus", handleFocus);
+      document.removeEventListener("visibilitychange", handleFocus);
+    };
+  }, []);
+
   if (!isAuthenticated) {
     return (
       <>
@@ -207,7 +278,6 @@ function App() {
           rtl
           theme="colored"
         />
-
         <LoginScreen onLogin={handleLogin} />
       </>
     );
@@ -237,13 +307,17 @@ function App() {
         />
 
         <main className="px-4 pb-6">
-          <Board />
+          {syncing ? (
+            <div className="flex items-center justify-center py-10 text-sm text-slate-500">
+              در حال همگام‌سازی داده‌ها...
+            </div>
+          ) : (
+            <Board />
+          )}
         </main>
       </div>
 
-      {showNewTask && (
-        <TaskModal onClose={() => setShowNewTask(false)} />
-      )}
+      {showNewTask && <TaskModal onClose={() => setShowNewTask(false)} />}
     </div>
   );
 }
