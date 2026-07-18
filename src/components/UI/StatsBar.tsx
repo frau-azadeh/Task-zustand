@@ -1,23 +1,16 @@
-import React from "react";
+import React, { useMemo } from "react";
 import { CheckCircle2, Clock, AlertTriangle, TrendingUp } from "lucide-react";
 import { useStore, COLUMNS } from "../../store";
 import { toPersianDigits } from "../../utils";
 
 export const StatsBar: React.FC = () => {
-  const { tasks } = useStore();
+  const tasks = useStore((state) => state.tasks);
 
-  const today = new Date();
-  today.setHours(0, 0, 0, 0);
-
-  const validColumnIds = new Set(
-    COLUMNS.map((column) => String(column.id).toLowerCase()),
-  );
-
-  const visibleTasks = tasks.filter((task) =>
-    task.columnId
-      ? validColumnIds.has(String(task.columnId).toLowerCase())
-      : false,
-  );
+  const today = useMemo(() => {
+    const d = new Date();
+    d.setHours(0, 0, 0, 0);
+    return d;
+  }, []);
 
   const doneColumn = COLUMNS.find((column) => {
     const normalizedId = String(column.id).toLowerCase();
@@ -36,6 +29,32 @@ export const StatsBar: React.FC = () => {
 
   const doneColumnId = String(doneColumn?.id ?? "done").toLowerCase();
 
+  const normalizedTasks = useMemo(() => {
+    return tasks.map((task) => {
+      const rawTask = task as any;
+
+      return {
+        ...task,
+        columnId:
+          task.columnId ||
+          rawTask.column_id ||
+          rawTask.column ||
+          "todo",
+      };
+    });
+  }, [tasks]);
+
+  const validColumnIds = useMemo(
+    () => new Set(COLUMNS.map((column) => String(column.id).toLowerCase())),
+    [],
+  );
+
+  const visibleTasks = normalizedTasks.filter((task) =>
+    task.columnId
+      ? validColumnIds.has(String(task.columnId).toLowerCase())
+      : false,
+  );
+
   const isDoneTask = (columnId: string) => {
     const normalizedId = String(columnId).toLowerCase();
 
@@ -48,9 +67,7 @@ export const StatsBar: React.FC = () => {
   };
 
   const total = visibleTasks.length;
-  const done = visibleTasks.filter((t) =>
-    isDoneTask(String(t.columnId)),
-  ).length;
+  const done = visibleTasks.filter((t) => isDoneTask(String(t.columnId))).length;
   const inProg = visibleTasks.filter(
     (t) => String(t.columnId).toLowerCase() === "in-progress",
   ).length;
@@ -108,23 +125,21 @@ export const StatsBar: React.FC = () => {
   ];
 
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 px-1" dir="rtl">
+    <div className="grid grid-cols-2 gap-4 px-1 lg:grid-cols-4" dir="rtl">
       {stats.map((s, i) => (
         <div
           key={i}
           className={`
-            relative overflow-hidden group
-            bg-white/60 backdrop-blur-md
-            rounded-2xl border border-slate-200/60 shadow-sm ${s.shadow}
-            p-4 flex items-center gap-4
-            transition-all duration-300 hover:shadow-md hover:-translate-y-1 hover:bg-white/80
+            group relative flex items-center gap-4 overflow-hidden rounded-2xl border border-slate-200/60
+            bg-white/60 p-4 shadow-sm backdrop-blur-md ${s.shadow}
+            transition-all duration-300 hover:-translate-y-1 hover:bg-white/80 hover:shadow-md
             animate-in fade-in slide-in-from-bottom-2
           `}
           style={{ animationDelay: `${i * 100}ms`, animationFillMode: "both" }}
         >
           <div
             className={`
-              flex-shrink-0 p-3 rounded-xl ${s.bg} ring-1 ${s.ring}
+              flex-shrink-0 rounded-xl p-3 ${s.bg} ring-1 ${s.ring}
               transition-transform duration-300 group-hover:scale-110
             `}
           >
@@ -132,7 +147,7 @@ export const StatsBar: React.FC = () => {
           </div>
 
           <div className="flex flex-col">
-            <span className="text-xs font-medium text-slate-500 mb-0.5">
+            <span className="mb-0.5 text-xs font-medium text-slate-500">
               {s.label}
             </span>
             <span className={`text-xl font-bold tracking-tight ${s.color}`}>
