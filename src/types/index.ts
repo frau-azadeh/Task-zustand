@@ -59,6 +59,13 @@ export interface FilterState {
   search: string;
 }
 
+export type TaskInput = Omit<Task, "id" | "createdAt" | "updatedAt" | "order"> & {
+  id?: string;
+  createdAt?: string;
+  updatedAt?: string;
+  order?: number;
+};
+
 export interface AppState {
   tasks: Task[];
   tags: Tag[];
@@ -66,28 +73,17 @@ export interface AppState {
   activeTaskId: string | null;
 
   setTasks: (tasks: Task[]) => void;
-
-  addTask: (
-    task: Omit<Task, "id" | "createdAt" | "updatedAt" | "order">,
-  ) => void;
-
+  addTask: (task: TaskInput) => void;
   updateTask: (id: string, updates: Partial<Task>) => void;
-
   deleteTask: (id: string) => void;
-
   moveTask: (taskId: string, toColumn: ColumnId, newOrder?: number) => void;
-
   reorderTasks: (columnId: ColumnId, activeId: string, overId: string) => void;
 
   addTag: (tag: Omit<Tag, "id" | "order">) => void;
-
   updateTagsOrder: (tags: Tag[]) => void;
-
   deleteTag: (id: string) => void;
 
   setFilter: (filter: Partial<FilterState>) => void;
-
   clearFilter: () => void;
-
   setActiveTask: (id: string | null) => void;
 }

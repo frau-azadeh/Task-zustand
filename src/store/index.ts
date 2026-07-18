@@ -1,7 +1,7 @@
 import { create } from "zustand";
 import { persist } from "zustand/middleware";
 
-import { AppState, Task, Tag, ColumnId, FilterState } from "../types";
+import { AppState, Task, Tag, ColumnId, FilterState, TaskInput } from "../types";
 
 const DEFAULT_FILTER: FilterState = {
   priorities: [],
@@ -25,33 +25,29 @@ export const useStore = create<AppState>()(
         set({ tasks });
       },
 
-      addTask: (task) => {
-        const columnTasks = get().tasks.filter(
-          (t) => t.columnId === task.columnId,
-        );
+     addTask: (task: TaskInput) => {
+  const columnTasks = get().tasks.filter((t) => t.columnId === task.columnId);
 
-        const maxOrder = columnTasks.length
-          ? Math.max(...columnTasks.map((t) => t.order)) + 1
-          : 0;
+  const maxOrder = columnTasks.length
+    ? Math.max(...columnTasks.map((t) => t.order)) + 1
+    : 0;
 
-        // برای جلوگیری از خطای TypeScript فیلد id احتمالی را از ورودی استخراج می‌کنیم
-        const incomingTask = task as Partial<Task>;
+  const newTask: Task = {
+    ...task,
+    id: task.id ?? `t-${Date.now()}`,
+    createdAt: task.createdAt ?? new Date().toISOString(),
+    updatedAt: new Date().toISOString(),
+    order: task.order ?? maxOrder,
+    reminderEnabled: task.reminderEnabled ?? true,
+    reminderTime: task.reminderTime ?? "08:00",
+    reminderSentFor: task.reminderSentFor ?? null,
+  };
 
-        const newTask: Task = {
-          ...task,
-          id: incomingTask.id || `t-${Date.now()}`,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-          order: maxOrder,
-          reminderEnabled: task.reminderEnabled ?? true,
-          reminderTime: task.reminderTime ?? "08:00",
-          reminderSentFor: incomingTask.reminderSentFor ?? null,
-        };
+  set((state) => ({
+    tasks: [...state.tasks, newTask],
+  }));
+},
 
-        set((state) => ({
-          tasks: [...state.tasks, newTask],
-        }));
-      },
 
       updateTask: (id, updates) => {
         set((state) => ({
