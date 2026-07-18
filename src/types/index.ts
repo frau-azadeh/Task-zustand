@@ -27,65 +27,45 @@ export interface Attachment {
 
 export interface Task {
   id: string;
-
   title: string;
-
   description: string;
-
   priority: Priority;
-
   tags: string[];
-
   columnId: ColumnId;
-
   dueDate: string | null;
-
   checklist: ChecklistItem[];
-
   createdAt: string;
-
   updatedAt: string;
-
   order: number;
-
   projectLink?: string;
-
   attachments?: Attachment[];
-   reminderEnabled: boolean;
+  reminderEnabled: boolean;
   reminderTime: string;
   reminderSentFor?: string | null;
 }
 
 export interface Column {
   id: ColumnId;
-
   title: string;
-
   color: string;
-
   accent: string;
-
   icon: string;
 }
 
 export interface FilterState {
   priorities: Priority[];
-
   tags: string[];
-
   dueDateRange: "all" | "today" | "week" | "overdue";
-
   search: string;
 }
 
 export interface AppState {
   tasks: Task[];
-
   tags: Tag[];
-
   filter: FilterState;
-
   activeTaskId: string | null;
+
+  setTasks: (tasks: Task[]) => void;
 
   addTask: (
     task: Omit<Task, "id" | "createdAt" | "updatedAt" | "order">,

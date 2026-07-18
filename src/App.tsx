@@ -88,7 +88,7 @@ function LoginScreen({ onLogin }: LoginScreenProps) {
     >
       <div className="relative z-10 w-full max-w-md rounded-2xl border border-slate-100 bg-white p-6 shadow-lg">
         <h1 className="mb-6 text-center text-2xl font-bold text-slate-800">
-          ورود به حامی‌تسک
+         مدیریت تسک ها
         </h1>
 
         <form onSubmit={handleLogin} className="space-y-4">

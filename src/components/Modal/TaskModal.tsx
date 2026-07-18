@@ -100,6 +100,14 @@ const getErrorMessage = (error: unknown) => {
   return error instanceof Error ? error.message : "خطای ناشناخته رخ داده است";
 };
 
+const getStoredUserId = () => {
+  try {
+    return localStorage.getItem("userId");
+  } catch {
+    return null;
+  }
+};
+
 // ==========================================
 // SUB-COMPONENTS
 // ==========================================
@@ -931,6 +939,12 @@ export const TaskModal: React.FC<Props> = ({
     if (submittingRef.current) return;
     if (!validate()) return;
 
+    const userId = getStoredUserId();
+    if (!userId) {
+      toast.error("شناسه کاربر یافت نشد. لطفاً دوباره وارد شوید.");
+      return;
+    }
+
     submittingRef.current = true;
     setIsSubmitting(true);
 
@@ -957,6 +971,7 @@ export const TaskModal: React.FC<Props> = ({
       checklist: form.checklist,
       attachments: form.attachments,
       tags: [...new Set(form.tags)],
+      user_id: userId,
       updated_at: new Date().toISOString(),
       reminder_enabled: form.reminderEnabled,
       reminder_time: form.reminderTime,
@@ -972,6 +987,7 @@ export const TaskModal: React.FC<Props> = ({
           .from("tasks")
           .update(payload)
           .eq("id", task.id)
+          .eq("user_id", userId)
           .select()
           .single();
 
@@ -1014,6 +1030,12 @@ export const TaskModal: React.FC<Props> = ({
   const handleDeleteTask = async () => {
     if (!task?.id || submittingRef.current) return;
 
+    const userId = getStoredUserId();
+    if (!userId) {
+      toast.error("شناسه کاربر یافت نشد. لطفاً دوباره وارد شوید.");
+      return;
+    }
+
     submittingRef.current = true;
     setIsSubmitting(true);
 
@@ -1025,7 +1047,12 @@ export const TaskModal: React.FC<Props> = ({
         return;
       }
 
-      const { error } = await supabase.from("tasks").delete().eq("id", task.id);
+      const { error } = await supabase
+        .from("tasks")
+        .delete()
+        .eq("id", task.id)
+        .eq("user_id", userId);
+
       if (error) throw error;
 
       deleteTask(task.id);
@@ -1320,7 +1347,6 @@ export const TaskModal: React.FC<Props> = ({
 
         {/* Scrollable Content */}
         <div className="px-6 py-5 space-y-6 overflow-y-auto flex-1 custom-scrollbar text-right">
-          
           <TitleInput
             title={form.title}
             onChange={(value) => setForm((prev) => ({ ...prev, title: value }))}
@@ -1377,7 +1403,6 @@ export const TaskModal: React.FC<Props> = ({
             onChange={(date) => setForm((prev) => ({ ...prev, dueDate: date }))}
           />
 
-          {/* New Reminder Section */}
           <ReminderSection
             enabled={form.reminderEnabled}
             time={form.reminderTime}
@@ -1402,10 +1427,8 @@ export const TaskModal: React.FC<Props> = ({
             onRemoveCheckItem={removeCheckItem}
             onUpdateItemDates={updateChecklistItem}
           />
-
         </div>
 
-        {/* Footer Actions */}
         <FooterActions
           task={task}
           isSubmitting={isSubmitting}

@@ -1,5 +1,4 @@
-// src/components/Board/Board.tsx
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import {
   DndContext,
   DragEndEvent,
@@ -19,19 +18,47 @@ import { TaskCard } from "../Card/TaskCard";
 import { TaskModal } from "../Modal/TaskModal";
 import { FilterBar } from "../Filter/FilterBar";
 import { StatsBar } from "../UI/StatsBar";
+import { supabase } from "../../App"; // فرض بر این است که supabase را در App اکسپورت کردیم
 
 export const Board: React.FC = () => {
   const store = useStore();
-  const { moveTask, reorderTasks } = store;
+  const { moveTask, reorderTasks, setTasks } = store;
 
   const [activeTask, setActiveTask] = useState<Task | null>(null);
-  const [modalTask, setModalTask] = useState<Task | null | undefined>(
-    undefined,
-  );
+  const [modalTask, setModalTask] = useState<Task | null | undefined>(undefined);
   const [defaultCol, setDefaultCol] = useState<ColumnId>("todo");
-
-  // برای مدیریت ستون فعال در موبایل
   const [activeTab, setActiveTab] = useState<ColumnId>("todo");
+  const [isLoading, setIsLoading] = useState(true);
+
+  // ۱. واکشی تسک‌ها از دیتابیس هنگام لود شدن صفحه
+  useEffect(() => {
+    const fetchTasks = async () => {
+      const userId = localStorage.getItem("userId");
+      if (!userId) return;
+
+      try {
+        setIsLoading(true);
+        const { data, error } = await supabase
+          .from("tasks")
+          .select("*")
+          .eq("user_id", userId)
+          .order("created_at", { ascending: false });
+
+        if (error) throw error;
+
+        if (data) {
+          // تبدیل داده‌های دیتابیس به فرمت استور (اگر نام فیلدها متفاوت است)
+          setTasks(data as Task[]); 
+        }
+      } catch (err) {
+        console.error("Error fetching tasks:", err);
+      } finally {
+        setIsLoading(false);
+      }
+    };
+
+    fetchTasks();
+  }, [setTasks]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 8 } }),
@@ -88,16 +115,23 @@ export const Board: React.FC = () => {
   const openEditTask = (task: Task) => setModalTask(task);
   const closeModal = () => setModalTask(undefined);
 
+  if (isLoading) {
+    return (
+      <div className="flex h-64 items-center justify-center">
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-indigo-600 border-t-transparent"></div>
+        <span className="mr-3 text-slate-600 font-medium">در حال بارگذاری تسک‌ها...</span>
+      </div>
+    );
+  }
+
   return (
     <main className="min-h-screen bg-[#f8fafc]" dir="rtl">
       <div className="mx-auto max-w-8xl px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* نوار آمار و فیلتر */}
         <div className="space-y-6 animate-in fade-in slide-in-from-top-4 duration-500">
           <StatsBar />
           <FilterBar />
         </div>
 
-        {/* نوار تب مخصوص موبایل */}
         <div className="flex md:hidden items-center p-1 bg-slate-200/50 backdrop-blur-sm rounded-xl border border-slate-200">
           {COLUMNS.map((col) => (
             <button
@@ -118,7 +152,6 @@ export const Board: React.FC = () => {
           ))}
         </div>
 
-        {/* بورد کانبان */}
         <DndContext
           sensors={sensors}
           collisionDetection={closestCorners}
@@ -149,7 +182,6 @@ export const Board: React.FC = () => {
             })}
           </div>
 
-          {/* این بخش DragOverlay مهم‌ترین قسمت برای جلوگیری از به‌هم‌ریختگی در حالت کشیدن است */}
           <DragOverlay
             dropAnimation={{
               duration: 250,

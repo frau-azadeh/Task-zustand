@@ -25,6 +25,10 @@ export const useStore = create<AppState>()(
       // TASK
       // =======================
 
+      setTasks: (tasks) => {
+        set({ tasks });
+      },
+
       addTask: (task) => {
         const columnTasks = get().tasks.filter(
           (t) => t.columnId === task.columnId,
@@ -36,13 +40,9 @@ export const useStore = create<AppState>()(
 
         const newTask: Task = {
           ...task,
-
           id: `t-${Date.now()}`,
-
           createdAt: new Date().toISOString(),
-
           updatedAt: new Date().toISOString(),
-
           order: maxOrder,
         };
 
@@ -57,9 +57,7 @@ export const useStore = create<AppState>()(
             t.id === id
               ? {
                   ...t,
-
                   ...updates,
-
                   updatedAt: new Date().toISOString(),
                 }
               : t,
@@ -85,11 +83,8 @@ export const useStore = create<AppState>()(
             t.id === taskId
               ? {
                   ...t,
-
                   columnId: toColumn,
-
                   order,
-
                   updatedAt: new Date().toISOString(),
                 }
               : t,
@@ -103,7 +98,6 @@ export const useStore = create<AppState>()(
           .sort((a, b) => a.order - b.order);
 
         const oldIndex = list.findIndex((t) => t.id === activeId);
-
         const newIndex = list.findIndex((t) => t.id === overId);
 
         if (oldIndex === -1 || newIndex === -1) return;
@@ -111,7 +105,6 @@ export const useStore = create<AppState>()(
         const moved = [...list];
 
         const [item] = moved.splice(oldIndex, 1);
-
         moved.splice(newIndex, 0, item);
 
         const updated = moved.map((t, i) => ({
@@ -122,7 +115,6 @@ export const useStore = create<AppState>()(
         set((state) => ({
           tasks: state.tasks.map((task) => {
             const found = updated.find((u) => u.id === task.id);
-
             return found ? found : task;
           }),
         }));
@@ -135,9 +127,7 @@ export const useStore = create<AppState>()(
       addTag: (tag) => {
         const newTag: Tag = {
           ...tag,
-
           id: `tag-${Date.now()}`,
-
           order: get().tags.length,
         };
 
@@ -147,12 +137,10 @@ export const useStore = create<AppState>()(
       },
 
       // ذخیره ترتیب Drag & Drop تگ ها
-
       updateTagsOrder: (tags) => {
         set({
           tags: tags.map((t, index) => ({
             ...t,
-
             order: index,
           })),
         });
@@ -161,10 +149,8 @@ export const useStore = create<AppState>()(
       deleteTag: (id) => {
         set((state) => ({
           tags: state.tags.filter((t) => t.id !== id),
-
           tasks: state.tasks.map((t) => ({
             ...t,
-
             tags: t.tags.filter((tid) => tid !== id),
           })),
         }));
@@ -178,7 +164,6 @@ export const useStore = create<AppState>()(
         set((state) => ({
           filter: {
             ...state.filter,
-
             ...filter,
           },
         }));
@@ -199,7 +184,6 @@ export const useStore = create<AppState>()(
 
     {
       name: "taskmaster-storage",
-
       version: 2,
     },
   ),
@@ -212,11 +196,9 @@ export const selectFilteredTasks = (
   const { tasks, filter } = state;
 
   const today = new Date();
-
   today.setHours(0, 0, 0, 0);
 
   return tasks
-
     .filter((task) => {
       if (task.columnId !== columnId) return false;
 
@@ -244,22 +226,18 @@ export const selectFilteredTasks = (
 
       if (filter.dueDateRange !== "all" && task.dueDate) {
         const due = new Date(task.dueDate);
-
         due.setHours(0, 0, 0, 0);
 
         const diff = Math.floor((due.getTime() - today.getTime()) / 86400000);
 
         if (filter.dueDateRange === "today" && diff !== 0) return false;
-
         if (filter.dueDateRange === "week" && (diff < 0 || diff > 7))
           return false;
-
         if (filter.dueDateRange === "overdue" && diff >= 0) return false;
       } else if (filter.dueDateRange !== "all" && !task.dueDate) return false;
 
       return true;
     })
-
     .sort((a, b) => a.order - b.order);
 };
 
@@ -267,61 +245,38 @@ export const PRIORITY_CONFIG: Record<
   Priority,
   {
     label: string;
-
     color: string;
-
     bg: string;
-
     border: string;
-
     dot: string;
   }
 > = {
   low: {
     label: "کم",
-
     color: "text-slate-500",
-
     bg: "bg-slate-100",
-
     border: "border-slate-200",
-
     dot: "bg-slate-400",
   },
-
   medium: {
     label: "متوسط",
-
     color: "text-amber-600",
-
     bg: "bg-amber-50",
-
     border: "border-amber-200",
-
     dot: "bg-amber-400",
   },
-
   high: {
     label: "زیاد",
-
     color: "text-orange-600",
-
     bg: "bg-orange-50",
-
     border: "border-orange-200",
-
     dot: "bg-orange-500",
   },
-
   urgent: {
     label: "فوری",
-
     color: "text-red-600",
-
     bg: "bg-red-50",
-
     border: "border-red-200",
-
     dot: "bg-red-500",
   },
 };
@@ -329,37 +284,23 @@ export const PRIORITY_CONFIG: Record<
 export const COLUMNS = [
   {
     id: "todo" as ColumnId,
-
     title: "باید انجام شود",
-
     color: "#6366f1",
-
     accent: "bg-indigo-500",
-
     icon: "📋",
   },
-
   {
     id: "in-progress" as ColumnId,
-
     title: "در حال انجام",
-
     color: "#f59e0b",
-
     accent: "bg-amber-500",
-
     icon: "⚡",
   },
-
   {
     id: "done" as ColumnId,
-
     title: "انجام شد",
-
     color: "#10b981",
-
     accent: "bg-emerald-500",
-
     icon: "✅",
   },
 ];
