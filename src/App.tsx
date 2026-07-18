@@ -5,6 +5,10 @@ import "react-toastify/dist/ReactToastify.css";
 import { Header } from "./components/UI/Header";
 import { Board } from "./components/Board/Board";
 import { TaskModal } from "./components/Modal/TaskModal";
+import {
+  registerPushSubscription,
+  requestNotificationPermission,
+} from "./utils/notifications";
 
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
 const supabaseKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
@@ -17,14 +21,11 @@ function App() {
   useEffect(() => {
     const checkSupabase = async () => {
       try {
-        const { error } = await supabase.from("tasks").select("*");
+        const { error } = await supabase.from("tasks").select("*").limit(1);
 
-        if (error) {
-          throw error;
-        }
+        if (error) throw error;
       } catch (err) {
         console.error("Supabase connection error:", err);
-
         toast.error(
           `خطا در اتصال به Supabase: ${
             err instanceof Error ? err.message : "خطای ناشناخته"
@@ -33,7 +34,23 @@ function App() {
       }
     };
 
+    const setupNotifications = async () => {
+      try {
+        const granted = await requestNotificationPermission();
+
+        if (!granted) {
+          toast.info("مجوز نوتیفیکیشن داده نشد");
+          return;
+        }
+
+        await registerPushSubscription();
+      } catch (err) {
+        console.error("Notification setup error:", err);
+      }
+    };
+
     void checkSupabase();
+    void setupNotifications();
   }, []);
 
   return (
@@ -51,9 +68,9 @@ function App() {
       />
 
       <div className="fixed inset-0 pointer-events-none overflow-hidden">
-        <div className="absolute -top-40 -right-40 w-96 h-96 bg-brand-200/20 rounded-full blur-3xl" />
-        <div className="absolute -bottom-40 -left-40 w-96 h-96 bg-purple-200/20 rounded-full blur-3xl" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-amber-100/10 rounded-full blur-3xl" />
+        <div className="absolute -top-40 -right-40 w-96 h-96 rounded-full bg-brand-200/20 blur-3xl" />
+        <div className="absolute -bottom-40 -left-40 h-96 w-96 rounded-full bg-purple-200/20 blur-3xl" />
+        <div className="absolute top-1/2 left-1/2 h-[600px] w-[600px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-amber-100/10 blur-3xl" />
       </div>
 
       <div className="relative">
