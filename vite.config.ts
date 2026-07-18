@@ -8,21 +8,41 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: "autoUpdate",
-      includeAssets: ['pwa-192.png', 'pwa-512.png', 'favicon.ico', 'robots.txt'], // دارایی‌های ثابت را اینجا لیست کن
+      // این بخش برای اطمینان از کش شدن درست فایل‌هاست
+      workbox: {
+        globPatterns: ["**/*.{js,css,html,ico,png,svg}"],
+        runtimeCaching: [
+          {
+            urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'google-fonts-cache',
+              expiration: {
+                maxEntries: 10,
+                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+        ],
+      },
       manifest: {
-        name: "مدیریت پروژه",
-        short_name: "Task Board",
-        description: "اپ مدیریت پروژه و تسک",
+        name: "سامانه مدیریت پروژه",
+        short_name: "Hamian Task",
+        description: "سیستم مدیریت تسک‌های اکوسیستم حامیان",
         theme_color: "#4355e6",
         background_color: "#ffffff",
-        display: "standalone",
-        orientation: "portrait",
-        scope: "/",
+        display: "standalone", // این فیلد برای حضور در لیست برنامه ها اجباری است
         start_url: "/",
+        scope: "/",
+        orientation: "portrait",
         lang: "fa",
+        dir: "rtl",
         icons: [
           {
-            src: "pwa-192.png", // اسلش اول را برداشتم تا در برخی مرورگرها بهتر شناسایی شود
+            src: "pwa-192.png",
             sizes: "192x192",
             type: "image/png",
             purpose: "any"
@@ -37,14 +57,10 @@ export default defineConfig({
             src: "pwa-512.png",
             sizes: "512x512",
             type: "image/png",
-            purpose: "maskable" // جدا کردن maskable برای اندروید بسیار مهم است
+            purpose: "maskable" // اندروید برای App Drawer به این نیاز دارد
           }
         ],
       },
-      // این بخش باعث می‌شود Service Worker در حالت توسعه هم تست شود
-      devOptions: {
-        enabled: true 
-      }
     }),
   ],
   resolve: {
