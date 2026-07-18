@@ -51,6 +51,9 @@ export interface Task {
   projectLink?: string;
 
   attachments?: Attachment[];
+   reminderEnabled: boolean;
+  reminderTime: string;
+  reminderSentFor?: string | null;
 }
 
 export interface Column {
