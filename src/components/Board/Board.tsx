@@ -46,6 +46,8 @@ export const Board: React.FC = () => {
     if (task) setActiveTask(task);
   };
 
+  
+
   const handleDragOver = (event: DragOverEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
