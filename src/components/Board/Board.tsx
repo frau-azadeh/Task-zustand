@@ -120,6 +120,8 @@ export const Board: React.FC = () => {
     }
   };
 
+  
+
   const handleDragOver = (event: DragOverEvent) => {
     const { active, over } = event;
     if (!over || active.id === over.id) return;
